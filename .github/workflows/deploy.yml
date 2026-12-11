@@ -1,0 +1,99 @@
+# CI/CD for stevecodeguy.com
+#
+# Pull request:     build the image and test it. Nothing is published.
+# Push to master:   build, test, publish the image to ghcr.io, deploy it to the
+#                   server, then check the live site really runs the new version.
+name: Build and deploy
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+# Never run two deploys at the same time; a newer push waits for the older one.
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/stevecodeguy/portfolio
+  SERVER: steve@143.198.35.19
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read # read the code
+      packages: write # publish the image to ghcr.io
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the image
+        run: >
+          docker build
+          --build-arg GIT_SHA=${{ github.sha }}
+          --tag "$IMAGE:${{ github.sha }}"
+          --tag "$IMAGE:latest"
+          .
+
+      # Start the image on plain HTTP ports (no certificates) and check that
+      # the home page, a React Router page and version.txt all work.
+      - name: Test the image
+        run: |
+          docker run -d --name smoke -p 8080:8080 \
+            -e SITE_ADDRESS=:8080 -e WWW_ADDRESS=:8081 \
+            "$IMAGE:${{ github.sha }}"
+          sleep 2
+          curl --fail --silent --show-error http://localhost:8080/ | grep -q '<div id="root">'
+          curl --fail --silent --show-error -o /dev/null http://localhost:8080/project/pizza
+          test "$(curl --fail --silent http://localhost:8080/version.txt)" = "${{ github.sha }}"
+          echo "image works"
+
+      - name: Show the test container's log
+        if: failure()
+        run: docker logs smoke || true
+
+      - name: Publish the image
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker push "$IMAGE:${{ github.sha }}"
+          docker push "$IMAGE:latest"
+
+  deploy:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      # DEPLOY_SSH_KEY (secret): the private deploy key. On the server it can
+      #   only run ~/site/deploy.sh.
+      # DEPLOY_KNOWN_HOSTS (variable): the server's public fingerprint, so the
+      #   workflow refuses to talk to any other machine at that address.
+      - name: Deploy to the server
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ vars.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes "$SERVER" "${{ github.sha }}"
+
+      # A green deploy step only means the command ran. This proves the live
+      # site is serving the new build, and that page refreshes still work.
+      - name: Check the live site
+        run: |
+          for i in $(seq 1 12); do
+            live="$(curl --silent https://stevecodeguy.com/version.txt || true)"
+            if [ "$live" = "${{ github.sha }}" ]; then
+              echo "live site is running ${{ github.sha }}"
+              curl --fail --silent --show-error -o /dev/null https://stevecodeguy.com/project/pizza
+              exit 0
+            fi
+            echo "live site is on '${live}', waiting..."
+            sleep 5
+          done
+          echo "the new version never showed up on https://stevecodeguy.com" >&2
+          exit 1

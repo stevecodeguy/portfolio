@@ -1,0 +1,24 @@
+# Lives on the server as ~/site/docker-compose.yml.
+#
+# The project name must stay "site". The HTTPS certificates are kept in the
+# volume "site_caddy_data"; a different name would start with an empty volume
+# and Caddy would have to ask Let's Encrypt for new certificates.
+name: site
+
+services:
+  caddy:
+    # deploy.sh writes IMAGE_TAG (a git commit hash) into the .env file
+    # next to this one, so the server always runs an exact, known version.
+    image: ghcr.io/stevecodeguy/portfolio:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp" # HTTP/3
+    volumes:
+      - caddy_data:/data # HTTPS certificates
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:

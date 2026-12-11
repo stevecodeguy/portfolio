@@ -26,9 +26,10 @@ const capabilities = [
   {
     title: 'Code review, testing & security',
     text:
-      'Automated tests on every change. Signed webhooks, safe handling of files from strangers, non-root containers, a deploy key that can only run one script, and secrets kept out of git.',
+      'Automated tests on every change. OAuth 2.0 sign-in with signed JWT sessions, signed webhooks, safe handling of files from strangers, non-root containers, a deploy key that can only run one script, and secrets kept out of git.',
     proof: [
       { label: 'Go tests', url: `${repo}/blob/master/server/mail_test.go` },
+      { label: 'Sign in with GitHub (OAuth + JWT)', url: '/sign-in' },
       { label: 'Locked-down deploy script', url: `${repo}/blob/master/deploy/deploy.sh` },
       { label: 'Run live checks', url: '/checks' },
     ],

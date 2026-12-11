@@ -24,6 +24,8 @@ const projects = [
     highlights: [
       'GitHub Actions pipeline: tests, Docker images, trial run, deploy, live version check',
       'Go webhook that receives email, checks its signature, and saves attachments safely',
+      'Sign in with GitHub: OAuth 2.0 with PKCE and a signed JWT session, standard library only',
+      'Live checks page that tests this site, or any website, from your browser',
       'Server hardening: SSH keys only, firewall, non-root containers, secrets kept out of git',
       'Built with an AI coding assistant; every change reviewed and covered by tests',
     ],

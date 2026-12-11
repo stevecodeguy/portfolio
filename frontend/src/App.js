@@ -15,6 +15,7 @@ import ProjectDetail from './Routes/Projects/ProjectDetail';
 import Skills from './Routes/Skills/Skills';
 import Contact from './Routes/Contact/Contact';
 import Checks from './Routes/Checks/Checks';
+import SignIn from './Routes/SignIn/SignIn';
 import NotFound from './Routes/NotFound/NotFound';
 
 import './Routes/pages.css';
@@ -44,6 +45,7 @@ export default function App() {
           <Route path='/project/:slug' component={ProjectDetail} />
           <Route path='/skills' component={Skills} />
           <Route path='/checks' component={Checks} />
+          <Route path='/sign-in' component={SignIn} />
           <Route path='/contact' component={Contact} />
 
           {/* Old addresses from the previous version of the site. */}

@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 
 import PageHeader from '../../Components/PageHeader/PageHeader';
 import LiveChecks from '../../Components/LiveChecks/LiveChecks';
@@ -15,6 +16,11 @@ export default function Checks() {
       <section className='section'>
         <div className='container'>
           <LiveChecks />
+          <p className='check-note'>
+            The last three back-end checks try to fool the{' '}
+            <Link className='text-link' to='/sign-in'>Sign in with GitHub demo</Link>{' '}
+            with fake session tokens.
+          </p>
           <p className='check-note'>
             The checker only reads public pages, the same way a browser does. It
             never contacts private addresses, and it is limited to a few checks

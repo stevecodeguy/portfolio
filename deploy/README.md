@@ -28,7 +28,8 @@ Pull requests only do steps 2–3, without publishing anything.
 ~/site/
   docker-compose.yml   sent by every deploy (from deploy/docker-compose.yml)
   deploy.sh            copied by hand (from deploy/deploy.sh); see below
-  server.env           made by hand, never in git: FORWARD_EMAIL_WEBHOOK_KEY=...
+  server.env           made by hand, never in git: FORWARD_EMAIL_WEBHOOK_KEY=...,
+                       GITHUB_CLIENT_ID=..., GITHUB_CLIENT_SECRET=...
   .env                 written by deploy.sh: IMAGE_TAG=<commit hash>
 ```
 
@@ -86,6 +87,31 @@ https://stevecodeguy.com/hooks/mail?attachments=false
 `?attachments=false` keeps attachments out of the JSON, where they would be several times their real size. The full original email, attachments included, is still in the `raw` field, and the Go server saves each attachment from it as a normal file.
 
 Try it on a throwaway alias (like `hooktest@`) before adding it to a real one.
+
+### Sign in with GitHub demo (optional)
+
+The `/sign-in` page works only once these two settings are in `server.env`. Without them the site runs normally, and the page says sign-in isn't switched on.
+
+1. **On github.com (web browser):** Settings → Developer settings → OAuth Apps → New OAuth App.
+   - Application name: `stevecodeguy.com`
+   - Homepage URL: `https://stevecodeguy.com`
+   - Authorization callback URL: `https://stevecodeguy.com/auth/github/callback`
+   - Leave "Enable Device Flow" off.
+2. **Still on github.com:** on the new app's page, copy the **Client ID**, then click **Generate a new client secret** and copy it. GitHub shows the secret only once.
+3. **On the server:** add both to `server.env`, then restart the Go container so it reads them:
+
+```
+ssh stevecodeguy
+cd ~/site
+nano server.env        # add two lines:
+                       # GITHUB_CLIENT_ID=<the client ID>
+                       # GITHUB_CLIENT_SECRET=<the client secret>
+docker compose up -d server
+```
+
+The session tokens (JWTs) are signed with a random key made each time the Go server starts, so there's no third secret to keep. Each deploy or restart signs everyone out.
+
+To turn sign-in off again, remove the two lines and run `docker compose up -d server`. To cancel the app completely, delete it on GitHub.
 
 ## Looking at received email
 

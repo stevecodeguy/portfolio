@@ -29,8 +29,9 @@
 		# Content-Security-Policy: the page may only load scripts, styles,
 		# fonts and data from this site itself. An injected <script> or a
 		# script from another site would be blocked by the browser.
-		# (Images may also be small inline "data:" pictures.)
-		Content-Security-Policy "default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		# (Images may also be small inline "data:" pictures, and GitHub
+		# profile pictures for the sign-in demo.)
+		Content-Security-Policy "default-src 'self'; img-src 'self' data: https://avatars.githubusercontent.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 		# This site never needs the camera, microphone or location.
 		Permissions-Policy "camera=(), microphone=(), geolocation=()"
 		# Do not advertise which web server software this is.
@@ -45,6 +46,9 @@
 		reverse_proxy {$BACKEND:server:8080}
 	}
 	handle /hooks/* {
+		reverse_proxy {$BACKEND:server:8080}
+	}
+	handle /auth/* {
 		reverse_proxy {$BACKEND:server:8080}
 	}
 

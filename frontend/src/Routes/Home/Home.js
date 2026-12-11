@@ -72,6 +72,8 @@ export default function Home() {
           <h2>What I can do for your team</h2>
           <p className='lead'>
             Each point links to real code you can read, not just a claim.
+            Or <Link to='/checks' className='text-link'>run the live checks</Link> and
+            test the server yourself.
           </p>
           <Capabilities />
         </div>

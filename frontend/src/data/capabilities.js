@@ -20,6 +20,7 @@ const capabilities = [
     proof: [
       { label: 'Pipeline file', url: `${repo}/blob/master/.github/workflows/deploy.yml` },
       { label: 'Trial run script', url: `${repo}/blob/master/deploy/smoke-test.sh` },
+      { label: 'Run live checks', url: '/checks' },
     ],
   },
   {
@@ -29,6 +30,7 @@ const capabilities = [
     proof: [
       { label: 'Go tests', url: `${repo}/blob/master/server/mail_test.go` },
       { label: 'Locked-down deploy script', url: `${repo}/blob/master/deploy/deploy.sh` },
+      { label: 'Run live checks', url: '/checks' },
     ],
   },
   {

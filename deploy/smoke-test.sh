@@ -50,6 +50,14 @@ curl -fsS -o /dev/null "$BASE/project/pizza" || fail "React Router page"
 [ "$(curl -fsS "$BASE/version.txt")" = "$VERSION" ] || fail "version.txt"
 echo "ok: React site"
 
+# ---- Security headers (the site's "Live checks" page also checks these) ----
+headers="$(curl -fsS -D - -o /dev/null "$BASE/" | tr -d '\r')"
+for h in Strict-Transport-Security X-Content-Type-Options X-Frame-Options Referrer-Policy; do
+  echo "$headers" | grep -qi "^$h:" || fail "missing header $h"
+done
+if echo "$headers" | grep -qi '^Server:'; then fail "Server header should be hidden"; fi
+echo "ok: security headers"
+
 # ---- The Go program, reached through Caddy ----
 # Check the reply text, not just the status code: the React fallback
 # answers 200 to any path, so a 200 alone would prove nothing.

@@ -7,6 +7,7 @@ import './Header.css';
 const links = [
   { to: '/projects', label: 'Projects' },
   { to: '/skills', label: 'Skills' },
+  { to: '/checks', label: 'Live checks' },
   { to: '/contact', label: 'Contact' },
 ];
 

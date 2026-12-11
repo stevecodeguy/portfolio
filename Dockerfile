@@ -1,7 +1,9 @@
-# Builds one image that holds the whole website: the Caddy web server,
-# its settings, and the built React site.
+# Builds the two images that make up stevecodeguy.com:
+#
+#   --target server   the Go backend (email webhook, /api)
+#   --target web      Caddy + the built React site (the default)
 
-# ---- Stage 1: turn the React source code into plain HTML, CSS and JS files ----
+# ---- Turn the React source code into plain HTML, CSS and JS files ----
 FROM node:22-alpine AS frontend
 WORKDIR /app
 
@@ -22,8 +24,35 @@ RUN CI=true npm test
 
 RUN npm run build
 
-# ---- Stage 2: the image that actually runs on the server ----
-FROM caddy:2-alpine
+# ---- Test and compile the Go backend ----
+FROM golang:1.27-alpine AS server-build
+WORKDIR /src
+ENV CGO_ENABLED=0
+
+COPY server/ ./
+RUN go vet ./... && go test ./...
+
+# The commit goes in after the tests, so a new commit doesn't make Docker
+# re-run tests on unchanged code.
+ARG GIT_SHA=dev
+RUN go build -trimpath -ldflags "-s -w -X main.version=${GIT_SHA}" -o /out/server .
+
+# The mail folder belongs to user 65532 (not root). When Docker first
+# creates the mail volume, it copies this folder and its owner into it.
+RUN mkdir -p /out/data/mail
+
+# ---- The Go backend image: just the program, nothing else ----
+FROM scratch AS server
+LABEL org.opencontainers.image.source="https://github.com/stevecodeguy/portfolio"
+COPY --from=server-build /out/server /server
+COPY --from=server-build --chown=65532:65532 /out/data /data
+USER 65532:65532
+EXPOSE 8080
+ENTRYPOINT ["/server"]
+
+# ---- The web image: Caddy with the built site inside ----
+# (Last, so a plain "docker build ." still builds this one.)
+FROM caddy:2-alpine AS web
 
 # Links the image to the GitHub repo, so it shows up on the repo's page.
 LABEL org.opencontainers.image.source="https://github.com/stevecodeguy/portfolio"

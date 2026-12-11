@@ -21,3 +21,7 @@
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+
+# Secrets that live only on the server (the Go webhook key)
+/deploy/server.env
+server.env

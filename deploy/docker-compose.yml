@@ -11,6 +11,8 @@ services:
     # next to this one, so the server always runs an exact, known version.
     image: ghcr.io/stevecodeguy/portfolio:${IMAGE_TAG:-latest}
     restart: unless-stopped
+    depends_on:
+      - server
     ports:
       - "80:80"
       - "443:443"
@@ -19,6 +21,18 @@ services:
       - caddy_data:/data # HTTPS certificates
       - caddy_config:/config
 
+  server:
+    image: ghcr.io/stevecodeguy/portfolio-server:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    # Holds FORWARD_EMAIL_WEBHOOK_KEY=... It is made by hand on the server
+    # (see deploy/README.md) and is never put in git.
+    env_file: server.env
+    volumes:
+      - mail_data:/data # every received email, one file each
+    # No "ports:" on purpose. Only Caddy can reach this container, over
+    # Docker's private network. The internet can't reach it directly.
+
 volumes:
   caddy_data:
   caddy_config:
+  mail_data:

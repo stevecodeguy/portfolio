@@ -1,8 +1,9 @@
 # CI/CD for stevecodeguy.com
 #
-# Pull request:     build the image and test it. Nothing is published.
-# Push to master:   build, test, publish the image to ghcr.io, deploy it to the
-#                   server, then check the live site really runs the new version.
+# Pull request:     build both images and test them. Nothing is published.
+# Push to master:   build, test, publish both images to ghcr.io, deploy them
+#                   to the server, then check the live site really runs the
+#                   new version.
 name: Build and deploy
 
 on:
@@ -16,7 +17,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  IMAGE: ghcr.io/stevecodeguy/portfolio
+  WEB_IMAGE: ghcr.io/stevecodeguy/portfolio
+  SERVER_IMAGE: ghcr.io/stevecodeguy/portfolio-server
   SERVER: steve@143.198.35.19
 
 jobs:
@@ -24,41 +26,44 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read # read the code
-      packages: write # publish the image to ghcr.io
+      packages: write # publish the images to ghcr.io
     steps:
       - uses: actions/checkout@v4
 
-      - name: Build the image
+      # Each build also runs that part's tests (React tests, Go tests).
+      - name: Build the Go server image
         run: >
-          docker build
+          docker build --target server
           --build-arg GIT_SHA=${{ github.sha }}
-          --tag "$IMAGE:${{ github.sha }}"
-          --tag "$IMAGE:latest"
+          --tag "$SERVER_IMAGE:${{ github.sha }}"
+          --tag "$SERVER_IMAGE:latest"
           .
 
-      # Start the image on plain HTTP ports (no certificates) and check that
-      # the home page, a React Router page and version.txt all work.
-      - name: Test the image
-        run: |
-          docker run -d --name smoke -p 8080:8080 \
-            -e SITE_ADDRESS=:8080 -e WWW_ADDRESS=:8081 \
-            "$IMAGE:${{ github.sha }}"
-          sleep 2
-          curl --fail --silent --show-error http://localhost:8080/ | grep -q '<div id="root">'
-          curl --fail --silent --show-error -o /dev/null http://localhost:8080/project/pizza
-          test "$(curl --fail --silent http://localhost:8080/version.txt)" = "${{ github.sha }}"
-          echo "image works"
+      - name: Build the web image
+        run: >
+          docker build --target web
+          --build-arg GIT_SHA=${{ github.sha }}
+          --tag "$WEB_IMAGE:${{ github.sha }}"
+          --tag "$WEB_IMAGE:latest"
+          .
 
-      - name: Show the test container's log
-        if: failure()
-        run: docker logs smoke || true
+      # Run both images together and check the site, /api/health and the
+      # email webhook through Caddy. See deploy/smoke-test.sh.
+      - name: Test the images together
+        run: >
+          deploy/smoke-test.sh
+          "$WEB_IMAGE:${{ github.sha }}"
+          "$SERVER_IMAGE:${{ github.sha }}"
+          "${{ github.sha }}"
 
-      - name: Publish the image
+      - name: Publish the images
         if: github.event_name == 'push' && github.ref == 'refs/heads/master'
         run: |
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-          docker push "$IMAGE:${{ github.sha }}"
-          docker push "$IMAGE:latest"
+          for image in "$WEB_IMAGE" "$SERVER_IMAGE"; do
+            docker push "$image:${{ github.sha }}"
+            docker push "$image:latest"
+          done
 
   deploy:
     needs: build
@@ -82,17 +87,19 @@ jobs:
           ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes "$SERVER" "${{ github.sha }}"
 
       # A green deploy step only means the command ran. This proves the live
-      # site is serving the new build, and that page refreshes still work.
+      # site and the live Go server are both the new build.
       - name: Check the live site
         run: |
+          want="${{ github.sha }}"
           for i in $(seq 1 12); do
-            live="$(curl --silent https://stevecodeguy.com/version.txt || true)"
-            if [ "$live" = "${{ github.sha }}" ]; then
-              echo "live site is running ${{ github.sha }}"
+            web="$(curl --silent https://stevecodeguy.com/version.txt || true)"
+            api="$(curl --silent https://stevecodeguy.com/api/health || true)"
+            if [ "$web" = "$want" ] && echo "$api" | grep -q "\"version\":\"$want\""; then
+              echo "live site and Go server are both running $want"
               curl --fail --silent --show-error -o /dev/null https://stevecodeguy.com/project/pizza
               exit 0
             fi
-            echo "live site is on '${live}', waiting..."
+            echo "not yet: version.txt='${web}' /api/health='${api}', waiting..."
             sleep 5
           done
           echo "the new version never showed up on https://stevecodeguy.com" >&2

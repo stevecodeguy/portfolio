@@ -5,7 +5,8 @@
 #
 #   deploy/smoke-test.sh <web-image> <server-image> <expected-version>
 #
-# It uses a made-up webhook key. The real key is only on the server.
+# It uses a made-up webhook key and GitHub app settings. The real ones are
+# only on the server.
 set -eu
 
 WEB_IMAGE="$1"
@@ -34,7 +35,9 @@ docker network create smoke-net >/dev/null
 # A fresh named volume, just like the first deploy on the server. This
 # proves the non-root Go program can write to it.
 docker run -d --name smoke-server --network smoke-net --network-alias server \
-  -e FORWARD_EMAIL_WEBHOOK_KEY="$KEY" -v smoke-mail:/data "$SERVER_IMAGE" >/dev/null
+  -e FORWARD_EMAIL_WEBHOOK_KEY="$KEY" \
+  -e GITHUB_CLIENT_ID=smoke-client-id -e GITHUB_CLIENT_SECRET=smoke-not-a-real-secret \
+  -v smoke-mail:/data "$SERVER_IMAGE" >/dev/null
 docker run -d --name smoke-web --network smoke-net -p 18080:8080 \
   -e SITE_ADDRESS=:8080 -e WWW_ADDRESS=:8081 "$WEB_IMAGE" >/dev/null
 
@@ -75,6 +78,21 @@ echo "ok: website checker refuses private addresses"
 docker cp smoke-server:/etc/ssl/certs/ca-certificates.crt - | tar -t >/dev/null 2>&1 \
   || fail "server image has no trusted certificate list"
 echo "ok: server image has the trusted certificate list"
+
+# ---- Sign in with GitHub demo ----
+code="$(curl -s -o /dev/null -w '%{http_code}' "$BASE/api/me")"
+[ "$code" = 401 ] || fail "/api/me without a session got $code, want 401"
+curl -fsS "$BASE/api/auth/status" | grep -q '"enabled":true' || fail "sign-in should be on"
+login="$(curl -s -D - -o /dev/null "$BASE/auth/github/login" | tr -d '\r')"
+echo "$login" | grep -q '^HTTP/[0-9.]* 302' || fail "sign-in start should redirect"
+echo "$login" | grep -qi '^location: https://github.com/login/oauth/authorize?' || fail "sign-in should go to GitHub"
+echo "$login" | grep -i '^location:' | grep -q 'code_challenge_method=S256' || fail "sign-in must use PKCE"
+echo "$login" | grep -i '^set-cookie: oauth_state=' | grep -i 'httponly' | grep -i 'secure' | grep -qi 'samesite=lax' \
+  || fail "sign-in cookie must be HttpOnly, Secure and SameSite=Lax"
+# A callback this browser never started is refused (and reaches Go, not React).
+back="$(curl -s -D - -o /dev/null "$BASE/auth/github/callback?code=x&state=y" | tr -d '\r')"
+echo "$back" | grep -qi '^location: /sign-in?error=expired' || fail "unstarted callback should be refused"
+echo "ok: sign-in with GitHub (PKCE, safe cookies, refuses unstarted callbacks)"
 
 code="$(curl -s -o /dev/null -w '%{http_code}' -X POST -d '{}' "$BASE/hooks/mail")"
 [ "$code" = 401 ] || fail "unsigned webhook got $code, want 401"

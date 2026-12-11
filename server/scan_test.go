@@ -271,7 +271,7 @@ func mustAtoiPort(t *testing.T, s string) uint16 {
 }
 
 func TestScanEndpointRefusesBadTargets(t *testing.T) {
-	srv := httptest.NewServer(newMux(&mailHook{key: []byte(testKey)}, newScanner()))
+	srv := httptest.NewServer(newMux(&mailHook{key: []byte(testKey)}, newScanner(), newGithubAuth("", "", "https://example.test")))
 	defer srv.Close()
 
 	for _, target := range []string{"", "localhost", "169.254.169.254", "https://example.com:8080"} {

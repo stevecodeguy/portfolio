@@ -7,6 +7,14 @@
 //	GET  /api/scan     check any public website's HTTPS and security headers
 //	POST /hooks/mail   Forward Email sends every incoming email here
 //
+// And the "Sign in with GitHub" demo (see auth.go):
+//
+//	GET  /auth/github/login      send the visitor to GitHub to sign in
+//	GET  /auth/github/callback   GitHub sends them back here
+//	POST /auth/logout            sign out
+//	GET  /api/me                 who is signed in (from the JWT)
+//	GET  /api/auth/status        is sign-in switched on
+//
 // Each email is saved as <dir>/<id>.json, and its attachments as normal
 // files in <dir>/<id>/.
 //
@@ -71,9 +79,20 @@ func main() {
 		slots:   make(chan struct{}, maxConcurrentMail),
 	}
 
+	// "Sign in with GitHub" demo. Optional: without these two settings
+	// the site works as normal and the sign-in page says it's switched off.
+	auth := newGithubAuth(
+		strings.TrimSpace(os.Getenv("GITHUB_CLIENT_ID")),
+		strings.TrimSpace(os.Getenv("GITHUB_CLIENT_SECRET")),
+		envOr("PUBLIC_URL", "https://stevecodeguy.com"),
+	)
+	if !auth.configured() {
+		slog.Info("GitHub sign-in is off: GITHUB_CLIENT_ID or GITHUB_CLIENT_SECRET is not set")
+	}
+
 	srv := &http.Server{
 		Addr:              addr,
-		Handler:           newMux(hook, newScanner()),
+		Handler:           newMux(hook, newScanner(), auth),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       120 * time.Second, // room for a 100 MB email
 		WriteTimeout:      120 * time.Second,
@@ -103,11 +122,16 @@ func main() {
 
 // newMux lists every path the server answers. Anything else gets 404,
 // and a wrong method (like GET /hooks/mail) gets 405.
-func newMux(hook *mailHook, scan *scanner) *http.ServeMux {
+func newMux(hook *mailHook, scan *scanner, auth *githubAuth) *http.ServeMux {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/health", handleHealth)
 	mux.Handle("GET /api/scan", scan)
 	mux.Handle("POST /hooks/mail", hook)
+	mux.HandleFunc("GET /auth/github/login", auth.handleLogin)
+	mux.HandleFunc("GET /auth/github/callback", auth.handleCallback)
+	mux.HandleFunc("POST /auth/logout", auth.handleLogout)
+	mux.HandleFunc("GET /api/me", auth.handleMe)
+	mux.HandleFunc("GET /api/auth/status", auth.handleStatus)
 	return mux
 }
 

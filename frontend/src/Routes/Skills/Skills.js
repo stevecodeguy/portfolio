@@ -23,7 +23,7 @@ const groups = [
   },
   {
     title: 'Quality & security',
-    items: ['Automated tests (Go, Jest)', 'Full trial run before every deploy', 'Code review', 'Signed webhooks (HMAC)', 'Secrets kept out of git'],
+    items: ['Automated tests (Go, Jest)', 'Full trial run before every deploy', 'Code review', 'Signed webhooks (HMAC)', 'OAuth 2.0 sign-in with PKCE', 'JWT sessions', 'Secrets kept out of git'],
   },
   {
     title: 'Ways of working',

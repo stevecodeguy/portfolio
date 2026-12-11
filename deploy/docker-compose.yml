@@ -24,8 +24,9 @@ services:
   server:
     image: ghcr.io/stevecodeguy/portfolio-server:${IMAGE_TAG:-latest}
     restart: unless-stopped
-    # Holds FORWARD_EMAIL_WEBHOOK_KEY=... It is made by hand on the server
-    # (see deploy/README.md) and is never put in git.
+    # Holds FORWARD_EMAIL_WEBHOOK_KEY=... and, for the sign-in demo,
+    # GITHUB_CLIENT_ID=... and GITHUB_CLIENT_SECRET=... It is made by hand
+    # on the server (see deploy/README.md) and is never put in git.
     env_file: server.env
     volumes:
       - mail_data:/data # every received email, one file each

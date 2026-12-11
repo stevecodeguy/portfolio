@@ -36,6 +36,22 @@ function forgedSignature() {
   return hex;
 }
 
+// base64url, the text form JWTs use: base64 with - and _ and no padding.
+function base64url(text) {
+  return btoa(text).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+// A JWT (JSON Web Token) that claims to be "admin". It is built in the
+// browser, so it can't have the server's signature.
+function fakeToken(alg, signature) {
+  const now = Math.floor(Date.now() / 1000);
+  const header = base64url(JSON.stringify({ alg, typ: 'JWT' }));
+  const claims = base64url(JSON.stringify({
+    iss: 'https://stevecodeguy.com', sub: 'github:1', login: 'admin', iat: now, exp: now + 3600,
+  }));
+  return `${header}.${claims}.${signature}`;
+}
+
 const liveChecks = [
   {
     id: 'up',
@@ -135,6 +151,48 @@ const liveChecks = [
         pass: res.status === 200 && type.includes('text/html'),
         got: `${res.status}, ${type.split(';')[0] || 'no type'}`,
       };
+    },
+  },
+  {
+    id: 'me-anon',
+    title: 'Signed-in pages need a sign-in',
+    why: 'Asking “who am I?” without a session token gets turned away, not a guess.',
+    request: 'GET /api/me (no cookie)',
+    expect: '401 Unauthorized',
+    code: `${repo}/server/auth.go`,
+    run: async () => {
+      const res = await ask('/api/me', { credentials: 'omit' });
+      return { pass: res.status === 401, got: String(res.status) };
+    },
+  },
+  {
+    id: 'jwt-forged',
+    title: 'A made-up session token is refused',
+    why: 'Anyone can write a token saying “I am admin”; only the server’s signature makes it real.',
+    request: 'GET /api/me (Bearer token for “admin”, fake signature)',
+    expect: '401 Unauthorized',
+    code: `${repo}/server/auth.go`,
+    run: async () => {
+      const res = await ask('/api/me', {
+        credentials: 'omit',
+        headers: { Authorization: `Bearer ${fakeToken('HS256', base64url(forgedSignature()))}` },
+      });
+      return { pass: res.status === 401, got: String(res.status) };
+    },
+  },
+  {
+    id: 'jwt-none',
+    title: 'An unsigned token is refused',
+    why: 'A well-known JWT trick sets the signing method to “none”. The server only accepts its own method.',
+    request: 'GET /api/me (Bearer token with "alg": "none")',
+    expect: '401 Unauthorized',
+    code: `${repo}/server/auth.go`,
+    run: async () => {
+      const res = await ask('/api/me', {
+        credentials: 'omit',
+        headers: { Authorization: `Bearer ${fakeToken('none', '')}` },
+      });
+      return { pass: res.status === 401, got: String(res.status) };
     },
   },
 ];

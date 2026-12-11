@@ -1,9 +1,9 @@
 # Caddy web server settings. Caddy gets and renews the HTTPS certificates
 # by itself, for every site name listed here.
 #
-# The two addresses can be changed with environment variables, so the same
-# image can be tested on a laptop or in CI without asking for certificates:
-#   SITE_ADDRESS=:8080 WWW_ADDRESS=:8081
+# These can be changed with environment variables, so the same image can be
+# tested on a laptop or in CI without asking for certificates:
+#   SITE_ADDRESS=:8080 WWW_ADDRESS=:8081 BACKEND=localhost:9000
 
 # Send www.stevecodeguy.com/anything to stevecodeguy.com/anything,
 # so the site has one main address.
@@ -12,23 +12,38 @@
 }
 
 {$SITE_ADDRESS:stevecodeguy.com} {
-	root * /srv
 	encode zstd gzip
 
-	# Files under /static/ have a fingerprint in their name
-	# (like main.31e06950.chunk.js), so a file's contents never change.
-	# Browsers may keep them for a year.
-	@hashed path /static/*
-	header @hashed Cache-Control "public, max-age=31536000, immutable"
+	# ---- Backend: these paths go to the Go program ----
+	# "server" is the Go container's name on Docker's private network.
+	# Each path gets its own "handle" block so the React page fallback
+	# further down can never swallow them.
+	handle /api/* {
+		reverse_proxy {$BACKEND:server:8080}
+	}
+	handle /hooks/* {
+		reverse_proxy {$BACKEND:server:8080}
+	}
 
-	# Everything else (index.html, version.txt, ...) keeps the same name
-	# between deploys, so browsers must check for a newer copy every time.
-	# Without this, visitors could keep seeing the old site after a deploy.
-	@unhashed not path /static/*
-	header @unhashed Cache-Control "no-cache"
+	# ---- Everything else: the React site ----
+	handle {
+		root * /srv
 
-	# The site uses React Router: a path like /project/pizza is not a real
-	# file. If no file matches, send index.html and let React show the page.
-	try_files {path} /index.html
-	file_server
+		# Files under /static/ have a fingerprint in their name
+		# (like main.31e06950.chunk.js), so a file's contents never change.
+		# Browsers may keep them for a year.
+		@hashed path /static/*
+		header @hashed Cache-Control "public, max-age=31536000, immutable"
+
+		# Everything else (index.html, version.txt, ...) keeps the same name
+		# between deploys, so browsers must check for a newer copy every time.
+		# Without this, visitors could keep seeing the old site after a deploy.
+		@unhashed not path /static/*
+		header @unhashed Cache-Control "no-cache"
+
+		# The site uses React Router: a path like /project/pizza is not a real
+		# file. If no file matches, send index.html and let React show the page.
+		try_files {path} /index.html
+		file_server
+	}
 }

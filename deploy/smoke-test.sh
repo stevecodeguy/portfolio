@@ -1,0 +1,72 @@
+#!/bin/sh
+# Starts both images together, like on the server but on plain HTTP, and
+# checks them through Caddy. GitHub Actions runs this on every build. It
+# also works on a laptop:
+#
+#   deploy/smoke-test.sh <web-image> <server-image> <expected-version>
+#
+# It uses a made-up webhook key. The real key is only on the server.
+set -eu
+
+WEB_IMAGE="$1"
+SERVER_IMAGE="$2"
+VERSION="$3"
+KEY="smoke-test-key-not-a-real-secret"
+BASE="http://localhost:18080"
+
+cleanup() {
+  docker rm -f smoke-web smoke-server >/dev/null 2>&1 || true
+  docker network rm smoke-net >/dev/null 2>&1 || true
+  docker volume rm smoke-mail >/dev/null 2>&1 || true
+}
+fail() {
+  echo "FAILED: $*" >&2
+  echo "---- Go server log ----" >&2
+  docker logs smoke-server >&2 || true
+  echo "---- Caddy log ----" >&2
+  docker logs smoke-web >&2 || true
+  exit 1
+}
+cleanup
+trap cleanup EXIT
+
+docker network create smoke-net >/dev/null
+# A fresh named volume, just like the first deploy on the server. This
+# proves the non-root Go program can write to it.
+docker run -d --name smoke-server --network smoke-net --network-alias server \
+  -e FORWARD_EMAIL_WEBHOOK_KEY="$KEY" -v smoke-mail:/data "$SERVER_IMAGE" >/dev/null
+docker run -d --name smoke-web --network smoke-net -p 18080:8080 \
+  -e SITE_ADDRESS=:8080 -e WWW_ADDRESS=:8081 "$WEB_IMAGE" >/dev/null
+
+# Wait (up to 15 seconds) until Caddy and the Go program both answer.
+for i in $(seq 1 30); do
+  curl -fsS "$BASE/api/health" >/dev/null 2>&1 && break
+  sleep 0.5
+done
+
+# ---- The React site ----
+curl -fsS "$BASE/" | grep -q '<div id="root">' || fail "home page"
+curl -fsS -o /dev/null "$BASE/project/pizza" || fail "React Router page"
+[ "$(curl -fsS "$BASE/version.txt")" = "$VERSION" ] || fail "version.txt"
+echo "ok: React site"
+
+# ---- The Go program, reached through Caddy ----
+# Check the reply text, not just the status code: the React fallback
+# answers 200 to any path, so a 200 alone would prove nothing.
+curl -fsS "$BASE/api/health" | grep -q "\"version\":\"$VERSION\"" || fail "/api/health"
+echo "ok: /api/health reports $VERSION"
+
+code="$(curl -s -o /dev/null -w '%{http_code}' -X POST -d '{}' "$BASE/hooks/mail")"
+[ "$code" = 401 ] || fail "unsigned webhook got $code, want 401"
+echo "ok: unsigned webhook refused"
+
+body='{"messageId":"<smoke-test@example.com>","subject":"Smoke test","from":{"text":"Test <test@example.com>"},"session":{"recipient":"test@example.com"}}'
+sig="$(printf '%s' "$body" | openssl dgst -sha256 -hmac "$KEY" -hex | sed 's/^.* //')"
+code="$(curl -s -o /dev/null -w '%{http_code}' -X POST \
+  -H 'Content-Type: application/json' -H "X-Webhook-Signature: $sig" \
+  --data-binary "$body" "$BASE/hooks/mail")"
+[ "$code" = 200 ] || fail "signed webhook got $code, want 200"
+docker cp smoke-server:/data/mail - | tar -t | grep -q '\.json$' || fail "no email file saved"
+echo "ok: signed webhook saved to the mail volume"
+
+echo "all smoke tests passed"

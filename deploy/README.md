@@ -1,13 +1,24 @@
 # Deploying stevecodeguy.com
 
-## How it works
+## What runs on the server
+
+```
+internet ──HTTPS──▶ caddy container ──┬─ /api/*, /hooks/*  ──▶ server container (Go)
+                                      └─ everything else  ──▶ the React site (inside the caddy image)
+```
+
+- **caddy** (`ghcr.io/stevecodeguy/portfolio`): HTTPS, the built React site, and passing backend paths to Go.
+- **server** (`ghcr.io/stevecodeguy/portfolio-server`): the Go program in `server/`. It has no open ports; only Caddy can reach it.
+
+## How a deploy works
 
 1. A push to `master` starts the GitHub Actions workflow (`.github/workflows/deploy.yml`).
-2. The workflow builds one Docker image: the Caddy web server with the built React site inside. The React tests (`frontend/src/App.test.js`) run during this build; if one fails, the build stops and nothing is deployed.
-3. It starts that image, checks the home page, a React Router page and `/version.txt`, then publishes it to `ghcr.io/stevecodeguy/portfolio`, tagged with the commit hash.
-4. It logs in to the server with a deploy key that can only run `~/site/deploy.sh`, and passes it the commit hash.
-5. `deploy.sh` pulls that exact image and restarts the container.
-6. The workflow then reads `https://stevecodeguy.com/version.txt` until it shows the new commit hash. If it never does, the run fails.
+2. The workflow builds both images. The React tests (`frontend/src/App.test.js`) and the Go tests (`server/*_test.go`) run during the builds; if one fails, nothing is deployed.
+3. `deploy/smoke-test.sh` starts both images together and checks the site, `/api/health` and the email webhook through Caddy.
+4. Both images are published to ghcr.io, tagged with the commit hash.
+5. The workflow logs in to the server with a deploy key that can only run `~/site/deploy.sh`. It passes the commit hash, and sends `deploy/docker-compose.yml` as the script's input.
+6. `deploy.sh` checks the new compose file and downloads those exact images. Only if both work does it replace the compose file and restart the containers. If anything fails before that, the running site is left alone.
+7. The workflow reads `https://stevecodeguy.com/version.txt` and `/api/health` until both show the new commit hash. If they never do, the run fails.
 
 Pull requests only do steps 2–3, without publishing anything.
 
@@ -15,23 +26,29 @@ Pull requests only do steps 2–3, without publishing anything.
 
 ```
 ~/site/
-  docker-compose.yml   copy of deploy/docker-compose.yml
-  deploy.sh            copy of deploy/deploy.sh
+  docker-compose.yml   sent by every deploy (from deploy/docker-compose.yml)
+  deploy.sh            copied by hand (from deploy/deploy.sh); see below
+  server.env           made by hand, never in git: FORWARD_EMAIL_WEBHOOK_KEY=...
   .env                 written by deploy.sh: IMAGE_TAG=<commit hash>
 ```
 
-HTTPS certificates are kept in the Docker volume `site_caddy_data`.
+Docker volumes:
+
+- `site_caddy_data`: HTTPS certificates.
+- `site_mail_data`: every received email, one JSON file each, in `/data/mail`.
 
 ## One-time setup
 
 ### On the server
 
-Copy the two files (run from the repo folder on the laptop):
+Copy `deploy.sh` (run from the repo folder on the laptop). Do this again whenever `deploy/deploy.sh` changes. It is the lock on the deploy key, so the deploy can't replace it:
 
 ```
-scp deploy/docker-compose.yml deploy/deploy.sh stevecodeguy:~/site/
-ssh stevecodeguy 'chmod +x ~/site/deploy.sh && rm -f ~/site/Caddyfile'
+scp deploy/deploy.sh stevecodeguy:~/site/
+ssh stevecodeguy 'chmod +x ~/site/deploy.sh'
 ```
+
+`docker-compose.yml` doesn't need copying: every deploy sends it.
 
 Add the deploy key's public half to `~/.ssh/authorized_keys`, locked to the script:
 
@@ -41,11 +58,40 @@ command="/home/steve/site/deploy.sh",restrict ssh-ed25519 AAAA... github-actions
 
 `restrict` turns off everything else the key could do (no shell, no port forwarding, no file copying). The `steve` user is in the `docker` group, which is as powerful as root, so this key must stay locked down.
 
+Create the webhook key file. The key is Forward Email's "Webhook Signature Payload Verification Key" (My Account → Domains → Settings):
+
+```
+ssh stevecodeguy
+cd ~/site
+touch server.env && chmod 600 server.env
+nano server.env        # one line: FORWARD_EMAIL_WEBHOOK_KEY=<the key>
+```
+
 ### On GitHub
 
 - Secret `DEPLOY_SSH_KEY`: the deploy key's private half.
 - Variable `DEPLOY_KNOWN_HOSTS`: the server's public host key line, from `ssh-keygen -F 143.198.35.19`.
-- After the first image is published: make the `portfolio` package public (Package settings → Change visibility), so the server can download it without logging in.
+- After an image is published for the first time: make its package public (Package settings → Change visibility), so the server can download it without logging in. This applies to both `portfolio` and `portfolio-server`.
+
+### On Forward Email
+
+Add this as a recipient of an alias, next to the mailbox:
+
+```
+https://stevecodeguy.com/hooks/mail?attachments=false
+```
+
+`?attachments=false` keeps attachments out of the JSON, where they would be several times their real size. The full original email, attachments included, is still in the `raw` field.
+
+Try it on a throwaway alias (like `hooktest@`) before adding it to a real one.
+
+## Looking at received email
+
+```
+ssh stevecodeguy
+docker compose -f ~/site/docker-compose.yml logs server     # one line per email
+docker compose -f ~/site/docker-compose.yml cp server:/data/mail ./mail   # copy the files out
+```
 
 ## Rolling back
 

@@ -14,6 +14,7 @@ import ProjectsPage from './Routes/Projects/ProjectsPage';
 import ProjectDetail from './Routes/Projects/ProjectDetail';
 import Skills from './Routes/Skills/Skills';
 import Contact from './Routes/Contact/Contact';
+import Checks from './Routes/Checks/Checks';
 import NotFound from './Routes/NotFound/NotFound';
 
 import './Routes/pages.css';
@@ -42,6 +43,7 @@ export default function App() {
           <Redirect from='/project/vulcan' to='/projects' />
           <Route path='/project/:slug' component={ProjectDetail} />
           <Route path='/skills' component={Skills} />
+          <Route path='/checks' component={Checks} />
           <Route path='/contact' component={Contact} />
 
           {/* Old addresses from the previous version of the site. */}

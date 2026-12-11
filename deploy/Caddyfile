@@ -14,6 +14,29 @@
 {$SITE_ADDRESS:stevecodeguy.com} {
 	encode zstd gzip
 
+	# ---- Security headers, sent with every reply ----
+	# The "Live checks" page on the site reads these to prove they are set.
+	header {
+		# Browsers must use HTTPS for this site for the next year,
+		# even if someone types or clicks an http:// link.
+		Strict-Transport-Security "max-age=31536000"
+		# Browsers must not guess a file's type (stops some script tricks).
+		X-Content-Type-Options "nosniff"
+		# Other sites may not show this site inside a frame (stops click-jacking).
+		X-Frame-Options "DENY"
+		# When following a link to another site, only send this site's name.
+		Referrer-Policy "strict-origin-when-cross-origin"
+		# Content-Security-Policy: the page may only load scripts, styles,
+		# fonts and data from this site itself. An injected <script> or a
+		# script from another site would be blocked by the browser.
+		# (Images may also be small inline "data:" pictures.)
+		Content-Security-Policy "default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		# This site never needs the camera, microphone or location.
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		# Do not advertise which web server software this is.
+		-Server
+	}
+
 	# ---- Backend: these paths go to the Go program ----
 	# "server" is the Go container's name on Docker's private network.
 	# Each path gets its own "handle" block so the React page fallback

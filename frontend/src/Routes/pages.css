@@ -517,3 +517,189 @@
   display: flex;
   gap: 18px;
 }
+
+/* ---- Live checks ---- */
+
+/* The "Website to check" box. */
+.site-form {
+  margin-bottom: 2.4rem;
+}
+
+.site-form label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.site-form-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.site-form input {
+  flex: 1 1 280px;
+  max-width: 520px;
+  padding: 0.75rem 1rem;
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  color: var(--ink);
+  border: 1px solid #cfd3d8;
+  border-radius: 8px;
+  background: var(--paper);
+}
+
+.site-form input:focus {
+  outline: 2px solid var(--gold);
+  outline-offset: 1px;
+  border-color: var(--gold);
+}
+
+.site-form .btn:disabled {
+  opacity: 0.7;
+  cursor: progress;
+  transform: none;
+}
+
+.site-form-hint {
+  margin: 8px 0 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.check-group {
+  margin-bottom: 2.6rem;
+}
+
+.check-group-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 20px;
+  margin-bottom: 12px;
+}
+
+.check-group-head h3 {
+  margin: 0;
+}
+
+.live-checks-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  margin-bottom: 1.6rem;
+}
+
+.live-checks-bar .btn:disabled {
+  opacity: 0.7;
+  cursor: progress;
+  transform: none;
+}
+
+.live-checks-summary {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.check-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.check-row {
+  display: grid;
+  grid-template-columns: 4.2rem 1fr auto;
+  gap: 16px;
+  align-items: start;
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--line);
+  background: var(--paper);
+  transition: background-color 0.2s;
+}
+
+.check-row:last-child {
+  border-bottom: 0;
+}
+
+.check-badge {
+  display: inline-block;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  padding: 3px 0;
+  border-radius: 6px;
+  background: #eef0f2;
+  color: var(--muted);
+}
+
+.check-row--running .check-badge { background: #fbeccd; color: var(--gold-ink); }
+.check-row--pass .check-badge { background: #dcf2e1; color: #1c6b34; }
+.check-row--fail .check-badge { background: #fbe0de; color: #a12a22; }
+.check-row--fail { background: #fffafa; }
+
+.check-main h4 {
+  font-family: var(--font-head);
+  font-size: 1.05rem;
+  letter-spacing: -0.01em;
+  margin: 0 0 2px;
+}
+
+.check-main p {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.check-io {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+}
+
+.check-io div {
+  display: flex;
+  gap: 10px;
+}
+
+.check-io dt {
+  min-width: 4.6rem;
+  color: var(--gold-ink);
+}
+
+.check-io dd {
+  margin: 0;
+  color: var(--ink);
+  word-break: break-word;
+}
+
+.check-ms {
+  color: var(--muted);
+}
+
+.check-code {
+  padding-top: 2px;
+}
+
+.check-note {
+  margin-top: 1.2rem;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+@media (max-width: 600px) {
+  .check-row {
+    grid-template-columns: 3.6rem 1fr;
+  }
+
+  .check-code {
+    grid-column: 2;
+  }
+}

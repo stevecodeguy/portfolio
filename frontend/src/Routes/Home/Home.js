@@ -72,6 +72,8 @@ export default function Home() {
           <h2>What I can do for your team</h2>
           <p className='lead'>
             Each point links to real code you can read, not just a claim.
+            Or <Link to='/checks' className='text-link'>run the live checks</Link> and
+            test the server yourself.
           </p>
           <Capabilities />
         </div>
@@ -104,9 +106,9 @@ export default function Home() {
             <span className='label'>about</span>
             <h2>Hi there!</h2>
             <p>
-              I’m Steve Gilkes. I like taking slow, manual work and turning it
-              into a simple tool that people actually use. I’ve built websites
-              for local businesses and clubs, and the server this site runs on.
+              I’m Steve Gilkes, a developer who builds practical web apps that
+              people actually use. I’ve built websites for local businesses and
+              clubs, and the server this site runs on.
             </p>
             <p>
               My favourite projects are the ones where I get to sit with the
@@ -128,7 +130,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className='section' style={{ paddingTop: 0 }}>
+      <section className='section section--no-top'>
         <div className='container'>
           <div className='cta'>
             <div>

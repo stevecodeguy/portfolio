@@ -104,9 +104,9 @@ export default function Home() {
             <span className='label'>about</span>
             <h2>Hi there!</h2>
             <p>
-              I’m Steve Gilkes. I like taking slow, manual work and turning it
-              into a simple tool that people actually use. I’ve built websites
-              for local businesses and clubs, and the server this site runs on.
+              I’m Steve Gilkes, a developer who builds practical web apps that
+              people actually use. I’ve built websites for local businesses and
+              clubs, and the server this site runs on.
             </p>
             <p>
               My favourite projects are the ones where I get to sit with the

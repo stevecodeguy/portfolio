@@ -60,13 +60,17 @@ code="$(curl -s -o /dev/null -w '%{http_code}' -X POST -d '{}' "$BASE/hooks/mail
 [ "$code" = 401 ] || fail "unsigned webhook got $code, want 401"
 echo "ok: unsigned webhook refused"
 
-body='{"messageId":"<smoke-test@example.com>","subject":"Smoke test","from":{"text":"Test <test@example.com>"},"session":{"recipient":"test@example.com"}}'
+# "raw" is a tiny email with one attachment, hello.txt, sent as base64.
+raw='From: test@example.com\r\nSubject: Smoke test\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=b\r\n\r\n--b\r\nContent-Type: text/plain\r\n\r\nHi\r\n--b\r\nContent-Type: text/plain; name=hello.txt\r\nContent-Disposition: attachment; filename=hello.txt\r\nContent-Transfer-Encoding: base64\r\n\r\naGVsbG8gYXR0YWNobWVudA==\r\n--b--\r\n'
+body='{"messageId":"<smoke-test@example.com>","subject":"Smoke test","from":{"text":"Test <test@example.com>"},"session":{"recipient":"test@example.com"},"raw":"'"$raw"'"}'
 sig="$(printf '%s' "$body" | openssl dgst -sha256 -hmac "$KEY" -hex | sed 's/^.* //')"
 code="$(curl -s -o /dev/null -w '%{http_code}' -X POST \
   -H 'Content-Type: application/json' -H "X-Webhook-Signature: $sig" \
   --data-binary "$body" "$BASE/hooks/mail")"
 [ "$code" = 200 ] || fail "signed webhook got $code, want 200"
-docker cp smoke-server:/data/mail - | tar -t | grep -q '\.json$' || fail "no email file saved"
-echo "ok: signed webhook saved to the mail volume"
+saved="$(docker cp smoke-server:/data/mail - | tar -t)"
+echo "$saved" | grep -q '\.json$' || fail "no email file saved"
+echo "$saved" | grep -q '/01-hello\.txt$' || fail "attachment not extracted"
+echo "ok: signed webhook saved to the mail volume, with its attachment"
 
 echo "all smoke tests passed"

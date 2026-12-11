@@ -15,13 +15,19 @@ import (
 	"strings"
 )
 
-// defaultMaxBody caps one webhook request at 64 MB.
+// maxConcurrentMail is how many emails the webhook handles at the same time.
+const maxConcurrentMail = 2
+
+// defaultMaxBody caps one webhook request at 100 MB.
 //
 // Forward Email puts attachments in the JSON as arrays of numbers, which
 // makes them several times bigger than the file. So the webhook URL is set
 // up with ?attachments=false. The complete original email, attachments
-// included, still arrives in the "raw" field.
-const defaultMaxBody = 64 << 20
+// included, still arrives in the "raw" field, and extractAttachments turns
+// them back into files. Forward Email accepts emails up to 50 MB
+// (SMTP_MESSAGE_MAX_SIZE in their code). The JSON around one adds a little,
+// plus separate copies of the email's text and HTML, so 100 MB leaves room.
+const defaultMaxBody = 100 << 20
 
 // mailHook receives emails from Forward Email and saves each one to disk.
 //
@@ -34,6 +40,13 @@ type mailHook struct {
 	key     []byte // shared secret, used to check X-Webhook-Signature
 	dir     string // folder the emails are saved in
 	maxBody int64  // largest request body we accept, in bytes
+
+	// slots limits how many emails are handled at once. Each one can use
+	// up to maxBody of memory before its signature can even be checked,
+	// and the server only has 1 GB. When all slots are busy the answer is
+	// 429 ("too many requests"), which Forward Email retries later.
+	// nil means no limit (used in tests).
+	slots chan struct{}
 }
 
 // incomingMail is the part of Forward Email's JSON that we read for the log.
@@ -47,9 +60,23 @@ type incomingMail struct {
 	Session struct {
 		Recipient string `json:"recipient"` // which of our addresses got it
 	} `json:"session"`
+	Raw string `json:"raw"` // the complete original email, attachments included
 }
 
 func (h *mailHook) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	// 0. Take a slot, or ask the sender to come back later.
+	if h.slots != nil {
+		select {
+		case h.slots <- struct{}{}:
+			defer func() { <-h.slots }()
+		default:
+			slog.Warn("mail webhook: busy; asked sender to retry", "client", r.Header.Get("X-Forwarded-For"))
+			w.Header().Set("Retry-After", "30")
+			http.Error(w, "busy, try again later", http.StatusTooManyRequests)
+			return
+		}
+	}
+
 	// 1. Read the body, but never more than maxBody bytes.
 	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, h.maxBody))
 	if err != nil {
@@ -97,11 +124,26 @@ func (h *mailHook) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			"subject", m.Subject,
 			"file", path)
 	} else {
+		// 5. Save each attachment as its own file, in a folder next to the
+		// .json file. This is a convenience: the .json already holds the
+		// whole email, so if it fails we log it and still answer 200. It
+		// can be re-run later with "/server extract-attachments".
+		attachments := 0
+		if m.Raw != "" {
+			n, err := extractAttachments(m.Raw, strings.TrimSuffix(path, ".json"))
+			if err != nil {
+				slog.Warn("mail webhook: could not extract attachments; the full email is still in the .json file",
+					"file", path, "err", err)
+			}
+			attachments = n
+		}
+
 		slog.Info("mail received",
 			"from", m.From.Text,
 			"to", m.Session.Recipient,
 			"subject", m.Subject,
-			"file", path)
+			"file", path,
+			"attachments", attachments)
 	}
 
 	// Your own logic for each email goes here. Keep it quick (Forward Email

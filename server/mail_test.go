@@ -28,8 +28,13 @@ func sign(key, body string) string {
 // temporary folder.
 func newTestServer(t *testing.T) (*httptest.Server, string) {
 	t.Helper()
-	dir := t.TempDir()
-	hook := &mailHook{key: []byte(testKey), dir: dir, maxBody: 1024}
+	return newTestServerIn(t, t.TempDir(), 1024)
+}
+
+// newTestServerIn is newTestServer with a chosen folder and body limit.
+func newTestServerIn(t *testing.T, dir string, maxBody int64) (*httptest.Server, string) {
+	t.Helper()
+	hook := &mailHook{key: []byte(testKey), dir: dir, maxBody: maxBody}
 	srv := httptest.NewServer(newMux(hook))
 	t.Cleanup(srv.Close)
 	return srv, dir
@@ -237,5 +242,29 @@ func TestHealthReportsVersion(t *testing.T) {
 	}
 	if got["status"] != "ok" || got["version"] != version {
 		t.Errorf("health = %v, want status ok and version %q", got, version)
+	}
+}
+
+// When all slots are busy, the answer is 429, which Forward Email retries.
+func TestBusyServerAsksForRetry(t *testing.T) {
+	dir := t.TempDir()
+	slots := make(chan struct{}, 1)
+	slots <- struct{}{} // the only slot is taken
+	hook := &mailHook{key: []byte(testKey), dir: dir, maxBody: 1024, slots: slots}
+	srv := httptest.NewServer(newMux(hook))
+	defer srv.Close()
+
+	resp := postMail(t, srv.URL, testBody, sign(testKey, testBody))
+	if resp.StatusCode != http.StatusTooManyRequests {
+		t.Errorf("status = %d, want 429", resp.StatusCode)
+	}
+	if n := len(savedFiles(t, dir)); n != 0 {
+		t.Errorf("saved %d files, want 0", n)
+	}
+
+	<-slots // free the slot: now it works
+	resp = postMail(t, srv.URL, testBody, sign(testKey, testBody))
+	if resp.StatusCode != http.StatusOK {
+		t.Errorf("status after freeing = %d, want 200", resp.StatusCode)
 	}
 }

@@ -35,7 +35,9 @@ Pull requests only do steps 2–3, without publishing anything.
 Docker volumes:
 
 - `site_caddy_data`: HTTPS certificates.
-- `site_mail_data`: every received email, one JSON file each, in `/data/mail`.
+- `site_mail_data`: every received email, in `/data/mail`:
+  - `<id>.json`: the whole email as Forward Email sent it, including the original message in the `raw` field.
+  - `<id>/01-photo.png`, `<id>/02-report.pdf`, ...: its attachments as normal files (only if it has any).
 
 ## One-time setup
 
@@ -81,7 +83,7 @@ Add this as a recipient of an alias, next to the mailbox:
 https://stevecodeguy.com/hooks/mail?attachments=false
 ```
 
-`?attachments=false` keeps attachments out of the JSON, where they would be several times their real size. The full original email, attachments included, is still in the `raw` field.
+`?attachments=false` keeps attachments out of the JSON, where they would be several times their real size. The full original email, attachments included, is still in the `raw` field, and the Go server saves each attachment from it as a normal file.
 
 Try it on a throwaway alias (like `hooktest@`) before adding it to a real one.
 
@@ -91,6 +93,12 @@ Try it on a throwaway alias (like `hooktest@`) before adding it to a real one.
 ssh stevecodeguy
 docker compose -f ~/site/docker-compose.yml logs server     # one line per email
 docker compose -f ~/site/docker-compose.yml cp server:/data/mail ./mail   # copy the files out
+```
+
+Emails saved before attachment saving existed (or whose attachments couldn't be read) can be processed later. It skips emails that already have an attachment folder:
+
+```
+docker compose -f ~/site/docker-compose.yml exec server /server extract-attachments
 ```
 
 ## Rolling back

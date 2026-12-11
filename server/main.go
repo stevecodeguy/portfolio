@@ -6,6 +6,9 @@
 //	GET  /api/health   is the server up, and which version is it
 //	POST /hooks/mail   Forward Email sends every incoming email here
 //
+// Each email is saved as <dir>/<id>.json, and its attachments as normal
+// files in <dir>/<id>/.
+//
 // It uses only Go's standard library.
 package main
 
@@ -32,6 +35,20 @@ func main() {
 	addr := envOr("LISTEN_ADDR", ":8080")
 	mailDir := envOr("MAIL_DIR", "/data/mail")
 
+	// One-off command instead of the server:
+	//   docker compose exec server /server extract-attachments
+	if len(os.Args) > 1 {
+		if os.Args[1] != "extract-attachments" {
+			slog.Error("unknown command; the only one is extract-attachments", "command", os.Args[1])
+			os.Exit(2)
+		}
+		if err := extractAllAttachments(mailDir); err != nil {
+			slog.Error("extract-attachments failed", "err", err)
+			os.Exit(1)
+		}
+		return
+	}
+
 	// The "Webhook Signature Payload Verification Key" from Forward Email
 	// (My Account → Domains → Settings). Without it we can't tell real
 	// webhooks from fake ones, so refuse to start.
@@ -50,14 +67,15 @@ func main() {
 		key:     []byte(webhookKey),
 		dir:     mailDir,
 		maxBody: defaultMaxBody,
+		slots:   make(chan struct{}, maxConcurrentMail),
 	}
 
 	srv := &http.Server{
 		Addr:              addr,
 		Handler:           newMux(hook),
 		ReadHeaderTimeout: 10 * time.Second,
-		ReadTimeout:       60 * time.Second,
-		WriteTimeout:      60 * time.Second,
+		ReadTimeout:       120 * time.Second, // room for a 100 MB email
+		WriteTimeout:      120 * time.Second,
 		IdleTimeout:       120 * time.Second,
 	}
 

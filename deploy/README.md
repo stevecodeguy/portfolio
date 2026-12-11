@@ -16,8 +16,8 @@ internet ──HTTPS──▶ caddy container ──┬─ /api/*, /hooks/*  ─
 2. The workflow builds both images. The React tests (`frontend/src/App.test.js`) and the Go tests (`server/*_test.go`) run during the builds; if one fails, nothing is deployed.
 3. `deploy/smoke-test.sh` starts both images together and checks the site, `/api/health` and the email webhook through Caddy.
 4. Both images are published to ghcr.io, tagged with the commit hash.
-5. The workflow logs in to the server with a deploy key that can only run `~/site/deploy.sh`, and passes it the commit hash.
-6. `deploy.sh` pulls those exact images and restarts the containers. If the download fails, the script stops before restarting anything, so the old version should keep running.
+5. The workflow logs in to the server with a deploy key that can only run `~/site/deploy.sh`. It passes the commit hash, and sends `deploy/docker-compose.yml` as the script's input.
+6. `deploy.sh` checks the new compose file and downloads those exact images. Only if both work does it replace the compose file and restart the containers. If anything fails before that, the running site is left alone.
 7. The workflow reads `https://stevecodeguy.com/version.txt` and `/api/health` until both show the new commit hash. If they never do, the run fails.
 
 Pull requests only do steps 2–3, without publishing anything.
@@ -26,8 +26,8 @@ Pull requests only do steps 2–3, without publishing anything.
 
 ```
 ~/site/
-  docker-compose.yml   copy of deploy/docker-compose.yml
-  deploy.sh            copy of deploy/deploy.sh
+  docker-compose.yml   sent by every deploy (from deploy/docker-compose.yml)
+  deploy.sh            copied by hand (from deploy/deploy.sh); see below
   server.env           made by hand, never in git: FORWARD_EMAIL_WEBHOOK_KEY=...
   .env                 written by deploy.sh: IMAGE_TAG=<commit hash>
 ```
@@ -41,12 +41,14 @@ Docker volumes:
 
 ### On the server
 
-Copy the files (run from the repo folder on the laptop):
+Copy `deploy.sh` (run from the repo folder on the laptop). Do this again whenever `deploy/deploy.sh` changes. It is the lock on the deploy key, so the deploy can't replace it:
 
 ```
-scp deploy/docker-compose.yml deploy/deploy.sh stevecodeguy:~/site/
-ssh stevecodeguy 'chmod +x ~/site/deploy.sh && rm -f ~/site/Caddyfile'
+scp deploy/deploy.sh stevecodeguy:~/site/
+ssh stevecodeguy 'chmod +x ~/site/deploy.sh'
 ```
+
+`docker-compose.yml` doesn't need copying: every deploy sends it.
 
 Add the deploy key's public half to `~/.ssh/authorized_keys`, locked to the script:
 

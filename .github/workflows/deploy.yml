@@ -69,8 +69,11 @@ jobs:
     needs: build
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
-    permissions: {}
+    permissions:
+      contents: read # read deploy/docker-compose.yml
     steps:
+      - uses: actions/checkout@v4
+
       # DEPLOY_SSH_KEY (secret): the private deploy key. On the server it can
       #   only run ~/site/deploy.sh.
       # DEPLOY_KNOWN_HOSTS (variable): the server's public fingerprint, so the
@@ -84,7 +87,10 @@ jobs:
           printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
-          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes "$SERVER" "${{ github.sha }}"
+          # The compose file goes in as deploy.sh's input. deploy.sh checks
+          # it and only uses it if the new images downloaded fine.
+          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes "$SERVER" "${{ github.sha }}" \
+            < deploy/docker-compose.yml
 
       # A green deploy step only means the command ran. This proves the live
       # site and the live Go server are both the new build.

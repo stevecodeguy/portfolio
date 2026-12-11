@@ -7,19 +7,19 @@ export default function Checks() {
   return (
     <>
       <PageHeader label='live checks' title='Don’t take my word for it'>
-        Press the button and your browser tests this site’s live server right
-        now: the Go back end, the email webhook’s security, the web server
-        settings, and the deploy. Each check links to the code that makes it
-        pass.
+        Type a website and my Go server checks it right now: HTTPS, its
+        certificate, and the security settings browsers rely on. Checking
+        stevecodeguy.com also tests this site’s own back end from your browser.
       </PageHeader>
 
       <section className='section'>
         <div className='container'>
           <LiveChecks />
           <p className='check-note'>
-            These requests are harmless: the refused ones are turned away before
-            anything is saved. Most of these checks, and more, also run automatically
-            before every deploy.
+            The checker only reads public pages, the same way a browser does. It
+            never contacts private addresses, and it is limited to a few checks
+            per visitor. The back-end checks are harmless too: the refused
+            requests are turned away before anything is saved.
           </p>
         </div>
       </section>

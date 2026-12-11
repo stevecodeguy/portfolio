@@ -22,6 +22,10 @@ COPY frontend/ ./
 # changes). If a test fails, the build stops here and nothing is deployed.
 RUN CI=true npm test
 
+# Put React's small start-up script in its own file instead of inside
+# index.html, so the Content-Security-Policy in deploy/Caddyfile can forbid
+# all inline scripts.
+ENV INLINE_RUNTIME_CHUNK=false
 RUN npm run build
 
 # ---- Test and compile the Go backend ----
@@ -46,6 +50,10 @@ FROM scratch AS server
 LABEL org.opencontainers.image.source="https://github.com/stevecodeguy/portfolio"
 COPY --from=server-build /out/server /server
 COPY --from=server-build --chown=65532:65532 /out/data /data
+# The list of trusted certificate authorities. The website checker
+# (/api/scan) needs it to tell a valid HTTPS certificate from a fake one;
+# without it, every site's certificate looks invalid.
+COPY --from=server-build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 USER 65532:65532
 EXPOSE 8080
 ENTRYPOINT ["/server"]

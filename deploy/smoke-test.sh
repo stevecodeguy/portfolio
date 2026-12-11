@@ -52,7 +52,7 @@ echo "ok: React site"
 
 # ---- Security headers (the site's "Live checks" page also checks these) ----
 headers="$(curl -fsS -D - -o /dev/null "$BASE/" | tr -d '\r')"
-for h in Strict-Transport-Security X-Content-Type-Options X-Frame-Options Referrer-Policy; do
+for h in Strict-Transport-Security X-Content-Type-Options X-Frame-Options Referrer-Policy Content-Security-Policy; do
   echo "$headers" | grep -qi "^$h:" || fail "missing header $h"
 done
 if echo "$headers" | grep -qi '^Server:'; then fail "Server header should be hidden"; fi
@@ -63,6 +63,18 @@ echo "ok: security headers"
 # answers 200 to any path, so a 200 alone would prove nothing.
 curl -fsS "$BASE/api/health" | grep -q "\"version\":\"$VERSION\"" || fail "/api/health"
 echo "ok: /api/health reports $VERSION"
+
+# The website checker must refuse private addresses without visiting them.
+for target in localhost 169.254.169.254; do
+  code="$(curl -s -o /dev/null -w '%{http_code}' "$BASE/api/scan?url=$target")"
+  [ "$code" = 400 ] || fail "website check of $target got $code, want 400"
+done
+echo "ok: website checker refuses private addresses"
+
+# The checker needs the trusted certificate list inside the server image.
+docker cp smoke-server:/etc/ssl/certs/ca-certificates.crt - | tar -t >/dev/null 2>&1 \
+  || fail "server image has no trusted certificate list"
+echo "ok: server image has the trusted certificate list"
 
 code="$(curl -s -o /dev/null -w '%{http_code}' -X POST -d '{}' "$BASE/hooks/mail")"
 [ "$code" = 401 ] || fail "unsigned webhook got $code, want 401"

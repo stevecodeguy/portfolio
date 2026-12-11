@@ -4,6 +4,7 @@
 // React site, and passes only these paths to this program:
 //
 //	GET  /api/health   is the server up, and which version is it
+//	GET  /api/scan     check any public website's HTTPS and security headers
 //	POST /hooks/mail   Forward Email sends every incoming email here
 //
 // Each email is saved as <dir>/<id>.json, and its attachments as normal
@@ -72,7 +73,7 @@ func main() {
 
 	srv := &http.Server{
 		Addr:              addr,
-		Handler:           newMux(hook),
+		Handler:           newMux(hook, newScanner()),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       120 * time.Second, // room for a 100 MB email
 		WriteTimeout:      120 * time.Second,
@@ -102,9 +103,10 @@ func main() {
 
 // newMux lists every path the server answers. Anything else gets 404,
 // and a wrong method (like GET /hooks/mail) gets 405.
-func newMux(hook *mailHook) *http.ServeMux {
+func newMux(hook *mailHook, scan *scanner) *http.ServeMux {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/health", handleHealth)
+	mux.Handle("GET /api/scan", scan)
 	mux.Handle("POST /hooks/mail", hook)
 	return mux
 }

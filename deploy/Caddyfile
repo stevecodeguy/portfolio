@@ -26,6 +26,11 @@
 		X-Frame-Options "DENY"
 		# When following a link to another site, only send this site's name.
 		Referrer-Policy "strict-origin-when-cross-origin"
+		# Content-Security-Policy: the page may only load scripts, styles,
+		# fonts and data from this site itself. An injected <script> or a
+		# script from another site would be blocked by the browser.
+		# (Images may also be small inline "data:" pictures.)
+		Content-Security-Policy "default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 		# This site never needs the camera, microphone or location.
 		Permissions-Policy "camera=(), microphone=(), geolocation=()"
 		# Do not advertise which web server software this is.

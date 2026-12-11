@@ -130,7 +130,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className='section' style={{ paddingTop: 0 }}>
+      <section className='section section--no-top'>
         <div className='container'>
           <div className='cta'>
             <div>

@@ -1,82 +1,198 @@
 import React, { useState } from 'react';
+import { useHistory, useLocation } from 'react-router-dom';
 
-import liveChecks from '../../data/liveChecks';
+import ownSiteChecks from '../../data/liveChecks';
 
-// Runs each live check one after another and shows the result of each.
-// Nothing runs until the visitor presses the button.
-//
-// A result is one of:
-//   { state: 'idle' }                     not run yet
-//   { state: 'running' }
-//   { state: 'pass' | 'fail' | 'skip', got, ms }
-export default function LiveChecks({ checks = liveChecks }) {
-  const [results, setResults] = useState({});
-  const [running, setRunning] = useState(false);
+export const DEFAULT_SITE = 'stevecodeguy.com';
+const SCAN_CODE = 'https://github.com/stevecodeguy/portfolio/blob/master/server/scan.go';
 
-  async function runAll() {
-    setRunning(true);
-    setResults({});
-    for (const check of checks) {
-      setResults((r) => ({ ...r, [check.id]: { state: 'running' } }));
-      const started = performance.now();
-      let result;
-      try {
-        const out = await check.run();
-        const state = out.skip ? 'skip' : out.pass ? 'pass' : 'fail';
-        result = { state, got: out.got };
-      } catch (err) {
-        // A network error or a reply that is not what we expected.
-        result = { state: 'fail', got: `error: ${err.message}` };
-      }
-      result.ms = Math.round(performance.now() - started);
-      setResults((r) => ({ ...r, [check.id]: result }));
+// The site name from whatever was typed: no scheme, path, port or "www.".
+export function siteName(typed) {
+  return typed
+    .trim()
+    .toLowerCase()
+    .replace(/^[a-z]+:\/\//, '')
+    .replace(/[/?#].*$/, '')
+    .replace(/:\d+$/, '')
+    .replace(/\.$/, '')
+    .replace(/^www\./, '');
+}
+
+// Is this the site the visitor is on right now (or stevecodeguy.com)?
+// Only then can the back-end checks run: they talk to this page's server.
+export function isThisSite(typed) {
+  const name = siteName(typed);
+  const here = window.location.hostname.replace(/^www\./, '');
+  return name === DEFAULT_SITE || name === here;
+}
+
+// Asks the Go server to check a website. Returns
+//   { state: 'done', target, checks, ms }  or  { state: 'error', message }.
+async function scanSite(typed) {
+  try {
+    const res = await fetch(`/api/scan?url=${encodeURIComponent(typed)}`, { cache: 'no-store' });
+    const body = await res.json();
+    if (res.status !== 200) {
+      return { state: 'error', message: body.error || `the checker answered ${res.status}` };
     }
+    return { state: 'done', ...body };
+  } catch (err) {
+    return { state: 'error', message: `could not reach the checker (${err.message})` };
+  }
+}
+
+// Runs this site's back-end checks one by one, reporting each as it ends.
+async function runOwnChecks(checks, report) {
+  for (const check of checks) {
+    report(check.id, { state: 'running' });
+    const started = performance.now();
+    let result;
+    try {
+      const out = await check.run();
+      result = { state: out.skip ? 'skip' : out.pass ? 'pass' : 'fail', got: out.got };
+    } catch (err) {
+      result = { state: 'fail', got: `error: ${err.message}` };
+    }
+    result.ms = Math.round(performance.now() - started);
+    report(check.id, result);
+  }
+}
+
+export default function LiveChecks({ checks = ownSiteChecks }) {
+  const history = useHistory();
+  const location = useLocation();
+  const fromAddress = new URLSearchParams(location.search).get('url');
+
+  const [typed, setTyped] = useState(fromAddress || DEFAULT_SITE);
+  const [running, setRunning] = useState(false);
+  const [checked, setChecked] = useState(null); // the site name last run
+  const [scan, setScan] = useState(null);
+  const [own, setOwn] = useState({});
+
+  async function run(event) {
+    event.preventDefault();
+    const target = typed.trim() || DEFAULT_SITE;
+    setTyped(target);
+    setRunning(true);
+    setChecked(target);
+    setScan({ state: 'running' });
+    setOwn({});
+
+    // Keep the site in the address bar, so a result can be shared.
+    history.replace({ search: target === DEFAULT_SITE ? '' : `?url=${encodeURIComponent(target)}` });
+
+    const scanning = scanSite(target).then(setScan);
+    if (isThisSite(target)) {
+      await runOwnChecks(checks, (id, result) => setOwn((r) => ({ ...r, [id]: result })));
+    }
+    await scanning;
     setRunning(false);
   }
 
-  const done = Object.values(results).filter((r) => r.state !== 'running');
-  const passed = done.filter((r) => r.state === 'pass').length;
-  const failed = done.filter((r) => r.state === 'fail').length;
-  const finished = !running && done.length === checks.length;
+  const showOwn = checked !== null && isThisSite(checked);
 
   return (
     <div className='live-checks'>
-      <div className='live-checks-bar'>
-        <button type='button' className='btn btn--solid' onClick={runAll} disabled={running}>
-          {running ? 'Running…' : done.length ? 'Run again' : 'Run all checks'}
-        </button>
-        <p className='live-checks-summary' role='status'>
-          {finished
-            ? `${passed} passed, ${failed} failed${done.length - passed - failed ? `, ${done.length - passed - failed} skipped` : ''}`
-            : running
-              ? `Checking ${done.length + 1} of ${checks.length}…`
-              : `${checks.length} checks, run from your browser against the live server.`}
+      <form className='site-form' onSubmit={run}>
+        <label htmlFor='site'>Website to check</label>
+        <div className='site-form-row'>
+          <input
+            id='site'
+            type='text'
+            inputMode='url'
+            autoComplete='off'
+            spellCheck='false'
+            value={typed}
+            onChange={(e) => setTyped(e.target.value)}
+            placeholder={DEFAULT_SITE}
+          />
+          <button type='submit' className='btn btn--solid' disabled={running}>
+            {running ? 'Checking…' : 'Run checks'}
+          </button>
+        </div>
+        <p className='site-form-hint'>
+          Any public website works. Try your own, or a big one like github.com.
         </p>
-      </div>
+      </form>
 
-      <ol className='check-rows'>
-        {checks.map((check) => {
-          const r = results[check.id] || { state: 'idle' };
-          return (
-            <li key={check.id} className={`check-row check-row--${r.state}`} data-check={check.id}>
-              <span className='check-badge'>{badgeText(r.state)}</span>
-              <div className='check-main'>
-                <h3>{check.title}</h3>
-                <p>{check.why}</p>
-                <dl className='check-io'>
-                  <div><dt>sends</dt><dd>{check.request}</dd></div>
-                  <div><dt>expects</dt><dd>{check.expect}</dd></div>
-                  {r.got !== undefined && (
-                    <div><dt>got</dt><dd>{r.got} <span className='check-ms'>· {r.ms} ms</span></dd></div>
-                  )}
-                </dl>
-              </div>
-              <a className='text-link check-code' href={check.code}>Code</a>
-            </li>
-          );
-        })}
-      </ol>
+      {scan && (
+        <section className='check-group' aria-label='Website checks'>
+          <div className='check-group-head'>
+            <h3>Website checks: {siteName(checked)}</h3>
+            <p className='live-checks-summary' role='status'>
+              {scan.state === 'running' && 'The server is visiting the site…'}
+              {scan.state === 'error' && `Not checked: ${scan.message}`}
+              {scan.state === 'done' && `${summary(scan.checks)} · ${scan.ms} ms`}
+            </p>
+          </div>
+          {scan.state === 'done' && (
+            <CheckRows
+              rows={scan.checks.map((c) => ({ ...c, code: SCAN_CODE }))}
+            />
+          )}
+        </section>
+      )}
+
+      {showOwn && (
+        <section className='check-group' aria-label='This site’s back end'>
+          <div className='check-group-head'>
+            <h3>This site’s back end</h3>
+            <p className='live-checks-summary'>
+              {Object.keys(own).length === checks.length && Object.values(own).every((r) => r.state !== 'running')
+                ? summary(Object.values(own))
+                : 'Your browser is testing the Go server directly…'}
+            </p>
+          </div>
+          <CheckRows
+            rows={checks.map((c) => ({
+              id: c.id,
+              title: c.title,
+              why: c.why,
+              request: c.request,
+              expect: c.expect,
+              code: c.code,
+              ...(own[c.id] || { state: 'idle' }),
+            }))}
+          />
+        </section>
+      )}
     </div>
+  );
+}
+
+function summary(rows) {
+  const count = (s) => rows.filter((r) => r.state === s).length;
+  const skipped = count('skip');
+  return `${count('pass')} passed, ${count('fail')} failed${skipped ? `, ${skipped} skipped` : ''}`;
+}
+
+function CheckRows({ rows }) {
+  return (
+    <ol className='check-rows'>
+      {rows.map((r) => (
+        <li key={r.id} className={`check-row check-row--${r.state}`} data-check={r.id}>
+          <span className='check-badge'>{badgeText(r.state)}</span>
+          <div className='check-main'>
+            <h4>{r.title}</h4>
+            <p>{r.why}</p>
+            <dl className='check-io'>
+              {r.request && <div><dt>sends</dt><dd>{r.request}</dd></div>}
+              <div><dt>expects</dt><dd>{r.expect}</dd></div>
+              {r.got !== undefined && (
+                <div>
+                  <dt>got</dt>
+                  <dd>
+                    {r.got}
+                    {r.ms !== undefined && <span className='check-ms'> · {r.ms} ms</span>}
+                  </dd>
+                </div>
+              )}
+            </dl>
+          </div>
+          <a className='text-link check-code' href={r.code}>Code</a>
+        </li>
+      ))}
+    </ol>
   );
 }
 

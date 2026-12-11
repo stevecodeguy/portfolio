@@ -1,6 +1,10 @@
-// The checks on the "Live checks" page. Each one sends a real request from
-// the visitor's browser to this site's live server and compares the reply
-// with what should happen.
+// This site's own back-end checks, shown on the "Live checks" page when the
+// site being checked is stevecodeguy.com. Each one sends a real request from
+// the visitor's browser to the server that sent them this page, and compares
+// the reply with what should happen.
+//
+// The general website checks (HTTPS, certificate, security headers) are run
+// by the Go server instead, for any site: see server/scan.go.
 //
 // Every check has:
 //   title    what it proves, in plain words
@@ -131,43 +135,6 @@ const liveChecks = [
         pass: res.status === 200 && type.includes('text/html'),
         got: `${res.status}, ${type.split(';')[0] || 'no type'}`,
       };
-    },
-  },
-  {
-    id: 'headers',
-    title: 'Security headers are set',
-    why: 'They tell browsers to always use HTTPS, never guess file types, and never show the site inside another site.',
-    request: 'GET /',
-    expect: 'all 4 headers present',
-    code: `${repo}/deploy/Caddyfile`,
-    run: async () => {
-      const res = await ask('/');
-      const wanted = [
-        'strict-transport-security',
-        'x-content-type-options',
-        'x-frame-options',
-        'referrer-policy',
-      ];
-      const missing = wanted.filter((h) => !res.headers.get(h));
-      return {
-        pass: missing.length === 0,
-        got: missing.length === 0 ? 'all 4 present' : `missing: ${missing.join(', ')}`,
-      };
-    },
-  },
-  {
-    id: 'https',
-    title: 'This page came over HTTPS',
-    why: 'Everything between your browser and the server is encrypted, with a certificate that renews itself.',
-    request: '(reads this page’s address)',
-    expect: 'https',
-    code: `${repo}/deploy/Caddyfile`,
-    run: async () => {
-      const { protocol, hostname } = window.location;
-      if (['localhost', '127.0.0.1', '[::1]'].includes(hostname)) {
-        return { skip: true, got: 'local preview, no HTTPS here' };
-      }
-      return { pass: protocol === 'https:', got: protocol.replace(':', '') };
     },
   },
 ];

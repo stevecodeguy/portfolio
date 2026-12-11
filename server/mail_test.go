@@ -35,7 +35,7 @@ func newTestServer(t *testing.T) (*httptest.Server, string) {
 func newTestServerIn(t *testing.T, dir string, maxBody int64) (*httptest.Server, string) {
 	t.Helper()
 	hook := &mailHook{key: []byte(testKey), dir: dir, maxBody: maxBody}
-	srv := httptest.NewServer(newMux(hook))
+	srv := httptest.NewServer(newMux(hook, newScanner()))
 	t.Cleanup(srv.Close)
 	return srv, dir
 }
@@ -205,7 +205,7 @@ func TestTooLargeBodyIsRefused(t *testing.T) {
 // never a 200 or a 403/404 (which would bounce the email back to the sender).
 func TestSaveFailureAsksForRetry(t *testing.T) {
 	hook := &mailHook{key: []byte(testKey), dir: filepath.Join(t.TempDir(), "missing"), maxBody: 1024}
-	srv := httptest.NewServer(newMux(hook))
+	srv := httptest.NewServer(newMux(hook, newScanner()))
 	defer srv.Close()
 
 	resp := postMail(t, srv.URL, testBody, sign(testKey, testBody))
@@ -251,7 +251,7 @@ func TestBusyServerAsksForRetry(t *testing.T) {
 	slots := make(chan struct{}, 1)
 	slots <- struct{}{} // the only slot is taken
 	hook := &mailHook{key: []byte(testKey), dir: dir, maxBody: 1024, slots: slots}
-	srv := httptest.NewServer(newMux(hook))
+	srv := httptest.NewServer(newMux(hook, newScanner()))
 	defer srv.Close()
 
 	resp := postMail(t, srv.URL, testBody, sign(testKey, testBody))

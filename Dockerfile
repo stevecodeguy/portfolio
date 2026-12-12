@@ -14,7 +14,8 @@ RUN npm ci --no-audit --no-fund
 
 COPY frontend/ ./
 
-# If a test fails, the build stops here and nothing is deployed.
+# Check the types, then run the tests. If either fails, the build stops
+# here and nothing is deployed.
 RUN npm test
 RUN npm run build
 

@@ -1,34 +1,39 @@
-import { render, fireEvent, waitFor, within } from '@testing-library/react';
+import { render, fireEvent, waitFor, within, type RenderResult } from '@testing-library/react';
+
 import App from './App';
+import { find } from './test-helpers';
 
 // The pretend browser used by these tests can't scroll, so remember which
 // section the page asked to scroll to.
-let scrolledTo;
+let scrolledTo: string[];
 beforeEach(() => {
   scrolledTo = [];
   // No server here: requests made when a page opens never get an answer.
-  global.fetch = () => new Promise(() => {});
+  vi.stubGlobal('fetch', () => new Promise(() => {}));
   Element.prototype.scrollIntoView = function scrollIntoView() {
     scrolledTo.push(this.id);
   };
 });
 
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
 // The site uses the browser's address to pick a page (React Router), so set
 // the address before each test.
-function visit(path) {
+function visit(path: string) {
   window.history.pushState({}, '', path);
   return render(<App />);
 }
 
 // Every page must have exactly one main heading.
-function pageHeading(screen) {
-  const headings = screen.container.querySelectorAll('h1');
-  expect(headings).toHaveLength(1);
-  return headings[0];
+function pageHeading(screen: RenderResult) {
+  expect(screen.container.querySelectorAll('h1')).toHaveLength(1);
+  return find(screen.container, 'h1');
 }
 
-function mainMenu(screen) {
-  return screen.container.querySelector('nav[aria-label="Main"]');
+function mainMenu(screen: RenderResult) {
+  return find(screen.container, 'nav[aria-label="Main"]');
 }
 
 test('home page shows the introduction', () => {
@@ -52,9 +57,9 @@ test('the Demos page has the equipment board, the checker, the sign-in demo, the
   const screen = visit('/demos');
   expect(pageHeading(screen)).toHaveTextContent('Don’t take my word for it');
   const { container } = screen;
-  expect(within(container.querySelector('#equipment')).getByLabelText('Check out as')).toBeInTheDocument();
-  expect(within(container.querySelector('#checks')).getByLabelText('Website to check')).toBeInTheDocument();
-  expect(within(container.querySelector('#oauth')).getByText('Try the sign-in')).toHaveAttribute('href', '/sign-in');
+  expect(within(find(container, '#equipment')).getByLabelText('Check out as')).toBeInTheDocument();
+  expect(within(find(container, '#checks')).getByLabelText('Website to check')).toBeInTheDocument();
+  expect(within(find(container, '#oauth')).getByText('Try the sign-in')).toHaveAttribute('href', '/sign-in');
   expect(container.querySelector('#site')).toHaveTextContent('stevecodeguy.com');
   expect(container.querySelector('#site')).toHaveTextContent('How it was built');
   expect(container.querySelector('#games')).toBeInTheDocument();
@@ -82,7 +87,7 @@ test('old addresses go to the Demos page', () => {
 test('a shared /checks?url= link keeps its website', () => {
   const screen = visit('/checks?url=github.com');
   expect(window.location.pathname).toBe('/demos');
-  expect(screen.getByLabelText('Website to check').value).toBe('github.com');
+  expect(screen.getByLabelText('Website to check')).toHaveValue('github.com');
   expect(scrolledTo).toEqual(['checks']);
 });
 
@@ -97,7 +102,7 @@ test('the AI review page shows real problems, each with a link to the proof', ()
 });
 
 test('a link to a lower section still lands there after the equipment list loads', async () => {
-  global.fetch = async () => ({ json: async () => ({ items: [], crews: [] }) });
+  vi.stubGlobal('fetch', async () => ({ json: async () => ({ items: [], crews: [] }) }));
   visit('/demos#games');
   expect(scrolledTo).toEqual(['games']);
   await waitFor(() => expect(scrolledTo).toEqual(['games', 'games']));
@@ -128,7 +133,7 @@ test('home page shows what I can do, each with links to real code', () => {
 });
 
 test('the games list links to the HTML demos on GitHub', () => {
-  const games = visit('/demos').container.querySelector('.game-list');
+  const games = find(visit('/demos').container, '.game-list');
   expect(games).toHaveTextContent('Worm Arcade');
   expect(games).toHaveTextContent('JavaStroids');
   expect(within(games).getByText('More HTML demos on GitHub')).toHaveAttribute(

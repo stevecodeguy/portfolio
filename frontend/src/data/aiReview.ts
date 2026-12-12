@@ -2,9 +2,11 @@
 // real problems the checks found. Only list things that really happened, with
 // a link to the code or pull request that shows it.
 
+import type { Link } from './links';
+
 const repo = 'https://github.com/stevecodeguy/portfolio';
 
-export const steps = [
+export const steps: { title: string; text: string }[] = [
   {
     title: 'Agree on the plan first',
     text: 'For anything big, I ask for options and trade-offs before any code. It is much cheaper to change a plan than a finished feature.',
@@ -31,7 +33,16 @@ export const steps = [
   },
 ];
 
-export const findings = [
+type Finding = {
+  id: string;
+  title: string;
+  wrong: string;
+  found: string;
+  fixed: string;
+  links: Link[];
+};
+
+export const findings: Finding[] = [
   {
     id: 'slow-uploads',
     title: 'A safety limit that could block all my email',

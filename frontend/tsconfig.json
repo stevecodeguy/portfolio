@@ -1,0 +1,26 @@
+{
+  "compilerOptions": {
+    // Only check the code. Vite does the building.
+    "noEmit": true,
+
+    // Check as much as possible.
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+
+    // The code runs in a browser, after Vite has put it together.
+    "target": "ES2023",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "types": ["vite/client", "vitest/globals"],
+
+    // Don't check the installed packages' own type files.
+    "skipLibCheck": true
+  },
+  "include": ["src", "vite.config.ts"]
+}

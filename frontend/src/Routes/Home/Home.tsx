@@ -7,7 +7,7 @@ import Capabilities from '../../Components/Capabilities/Capabilities';
 
 // The steps every change to this site goes through, shown in the
 // pretend terminal at the top of the home page.
-const pipeline = [
+const pipeline: [step: string, meaning: string][] = [
   ['git push', 'change sent to GitHub'],
   ['test', 'Go + React tests pass'],
   ['build', 'Docker images built'],

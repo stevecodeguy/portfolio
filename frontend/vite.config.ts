@@ -22,6 +22,6 @@ export default defineConfig({
   test: {
     environment: 'jsdom', // a pretend browser
     globals: true, // test, expect and vi without importing them everywhere
-    setupFiles: './src/test-setup.js',
+    setupFiles: './src/test-setup.ts',
   },
 });

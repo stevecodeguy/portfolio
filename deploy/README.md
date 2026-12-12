@@ -16,7 +16,7 @@ internet ──HTTPS──▶ caddy container ──┬─ /api/*, /hooks/*  ─
 ## How a deploy works
 
 1. A push to `master` starts the GitHub Actions workflow (`.github/workflows/deploy.yml`).
-2. The workflow builds both images. The React tests (`frontend/src/**/*.test.jsx`) and the Go tests (`server/*_test.go`) run during the builds; if one fails, nothing is deployed.
+2. The workflow builds both images. The React tests (`frontend/src/**/*.test.tsx`) and the Go tests (`server/*_test.go`) run during the builds; if one fails, nothing is deployed.
 3. `deploy/smoke-test.sh` starts both images together and checks the site, `/api/health`, the equipment demo and the email webhook through Caddy.
 4. Both images are published to ghcr.io, tagged with the commit hash.
 5. The workflow logs in to the server with a deploy key that can only run `~/site/deploy.sh`. It passes the commit hash, and sends `deploy/docker-compose.yml` as the script's input, to be compared.

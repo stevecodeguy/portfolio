@@ -1,13 +1,33 @@
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 
-import ownSiteChecks from '../../data/liveChecks';
+import type { ErrorReply, ScanReport } from '../../api';
+import ownSiteChecks, { type OwnCheck } from '../../data/liveChecks';
 
 export const DEFAULT_SITE = 'stevecodeguy.com';
 const SCAN_CODE = 'https://github.com/stevecodeguy/portfolio/blob/master/server/scan.go';
 
+// How the visit to the website is going.
+type Scan =
+  | { state: 'running' }
+  | { state: 'error'; message: string }
+  | ({ state: 'done' } & ScanReport);
+
+// How one check is going. "got" and "ms" are there once it has finished.
+type State = 'idle' | 'running' | 'pass' | 'fail' | 'skip';
+type Result = { state: State; got?: string; ms?: number };
+
+type Row = Result & {
+  id: string;
+  title: string;
+  why: string;
+  request?: string;
+  expect: string;
+  code: string;
+};
+
 // The site name from whatever was typed: no scheme, path, port or "www.".
-export function siteName(typed) {
+export function siteName(typed: string) {
   return typed
     .trim()
     .toLowerCase()
@@ -20,56 +40,61 @@ export function siteName(typed) {
 
 // Is this the site the visitor is on right now (or stevecodeguy.com)?
 // Only then can the back-end checks run: they talk to this page's server.
-export function isThisSite(typed) {
+export function isThisSite(typed: string) {
   const name = siteName(typed);
   const here = window.location.hostname.replace(/^www\./, '');
   return name === DEFAULT_SITE || name === here;
 }
 
-// Asks the Go server to check a website. Returns
-//   { state: 'done', target, checks, ms }  or  { state: 'error', message }.
-async function scanSite(typed) {
+// The reason inside an error. JavaScript allows throwing anything, so it
+// may not be a real Error.
+function reason(err: unknown) {
+  return err instanceof Error ? err.message : String(err);
+}
+
+// Asks the Go server to check a website.
+async function scanSite(typed: string): Promise<Scan> {
   try {
     const res = await fetch(`/api/scan?url=${encodeURIComponent(typed)}`, { cache: 'no-store' });
-    const body = await res.json();
     if (res.status !== 200) {
-      return { state: 'error', message: body.error || `the checker answered ${res.status}` };
+      const { error } = (await res.json()) as ErrorReply;
+      return { state: 'error', message: error || `the checker answered ${res.status}` };
     }
-    return { state: 'done', ...body };
+    return { state: 'done', ...((await res.json()) as ScanReport) };
   } catch (err) {
-    return { state: 'error', message: `could not reach the checker (${err.message})` };
+    return { state: 'error', message: `could not reach the checker (${reason(err)})` };
   }
 }
 
 // Runs this site's back-end checks one by one, reporting each as it ends.
-async function runOwnChecks(checks, report) {
+async function runOwnChecks(checks: OwnCheck[], report: (id: string, result: Result) => void) {
   for (const check of checks) {
     report(check.id, { state: 'running' });
     const started = performance.now();
-    let result;
+    let result: Result;
     try {
       const out = await check.run();
-      result = { state: out.skip ? 'skip' : out.pass ? 'pass' : 'fail', got: out.got };
+      result = { state: out.pass ? 'pass' : 'fail', got: out.got };
     } catch (err) {
-      result = { state: 'fail', got: `error: ${err.message}` };
+      result = { state: 'fail', got: `error: ${reason(err)}` };
     }
     result.ms = Math.round(performance.now() - started);
     report(check.id, result);
   }
 }
 
-export default function LiveChecks({ checks = ownSiteChecks }) {
+export default function LiveChecks({ checks = ownSiteChecks }: { checks?: OwnCheck[] }) {
   const navigate = useNavigate();
   const location = useLocation();
   const fromAddress = new URLSearchParams(location.search).get('url');
 
   const [typed, setTyped] = useState(fromAddress || DEFAULT_SITE);
   const [running, setRunning] = useState(false);
-  const [checked, setChecked] = useState(null); // the site name last run
-  const [scan, setScan] = useState(null);
-  const [own, setOwn] = useState({});
+  const [checked, setChecked] = useState(''); // the website last checked, or empty
+  const [scan, setScan] = useState<Scan | null>(null);
+  const [own, setOwn] = useState<Record<string, Result>>({});
 
-  async function run(event) {
+  async function run(event: FormEvent) {
     event.preventDefault();
     const target = typed.trim() || DEFAULT_SITE;
     setTyped(target);
@@ -92,7 +117,7 @@ export default function LiveChecks({ checks = ownSiteChecks }) {
     setRunning(false);
   }
 
-  const showOwn = checked !== null && isThisSite(checked);
+  const showOwn = checked !== '' && isThisSite(checked);
 
   return (
     <div className='live-checks'>
@@ -163,13 +188,13 @@ export default function LiveChecks({ checks = ownSiteChecks }) {
   );
 }
 
-function summary(rows) {
-  const count = (s) => rows.filter((r) => r.state === s).length;
+function summary(rows: { state: State }[]) {
+  const count = (s: State) => rows.filter((r) => r.state === s).length;
   const skipped = count('skip');
   return `${count('pass')} passed, ${count('fail')} failed${skipped ? `, ${skipped} skipped` : ''}`;
 }
 
-function CheckRows({ rows }) {
+function CheckRows({ rows }: { rows: Row[] }) {
   return (
     <ol className='check-rows'>
       {rows.map((r) => (
@@ -199,7 +224,7 @@ function CheckRows({ rows }) {
   );
 }
 
-function badgeText(state) {
+function badgeText(state: State) {
   switch (state) {
     case 'pass': return 'PASS';
     case 'fail': return 'FAIL';

@@ -15,7 +15,7 @@ function jumpAgain() {
 }
 
 // Each section has an id, so links like /demos#site open the page at that
-// section (see ScrollToPlace in App.jsx).
+// section (see ScrollToPlace in App.tsx).
 export default function Demos() {
   return (
     <>

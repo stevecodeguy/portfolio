@@ -1,13 +1,15 @@
 import { MemoryRouter } from 'react-router';
 import { render, fireEvent, waitFor } from '@testing-library/react';
 
+import type { ScanReport } from '../../api';
+import { find, type FetchOptions } from '../../test-helpers';
 import LiveChecks, { siteName, isThisSite } from './LiveChecks';
 
 // A pretend server, so the checks can run without a network. It answers
 // the way the real site should, unless told to break something.
 const VERSION = 'a'.repeat(40);
 
-const scanReply = {
+const scanReply: ScanReport = {
   target: 'example.com',
   ms: 120,
   checks: [
@@ -16,14 +18,18 @@ const scanReply = {
   ],
 };
 
-function fakeServer(broken = {}) {
-  return vi.fn(async (path, options = {}) => {
+type Broken = { scanRefuses?: boolean; oldWeb?: boolean; acceptsAnyone?: boolean; acceptsAnyToken?: boolean };
+type Reply = { json?: unknown; text?: string; headers?: Record<string, string> };
+
+// Puts the pretend server in place of fetch, and returns it.
+function fakeServer(broken: Broken = {}) {
+  const server = vi.fn(async (path: string, options: FetchOptions = {}) => {
     const method = options.method || 'GET';
-    const reply = (status, { json, text, headers = {} } = {}) => ({
+    const reply = (status: number, { json, text, headers = {} }: Reply = {}) => ({
       status,
       json: async () => json,
       text: async () => text,
-      headers: { get: (name) => headers[name.toLowerCase()] || null },
+      headers: { get: (name: string) => headers[name.toLowerCase()] || null },
     });
 
     if (path.startsWith('/api/scan')) {
@@ -47,6 +53,8 @@ function fakeServer(broken = {}) {
     if (path.startsWith('/api/')) return reply(404);
     return reply(200, { headers: { 'content-type': 'text/html; charset=utf-8' } });
   });
+  vi.stubGlobal('fetch', server);
+  return server;
 }
 
 function renderChecks(address = '/demos') {
@@ -57,16 +65,16 @@ function renderChecks(address = '/demos') {
   );
 }
 
-function badgeOf(container, id) {
-  return container.querySelector(`[data-check="${id}"] .check-badge`).textContent;
+function badgeOf(container: HTMLElement, id: string) {
+  return find(container, `[data-check="${id}"] .check-badge`).textContent;
 }
 
-function setSite(getByLabelText, value) {
-  fireEvent.change(getByLabelText('Website to check'), { target: { value } });
+function setSite(box: HTMLElement, value: string) {
+  fireEvent.change(box, { target: { value } });
 }
 
 afterEach(() => {
-  delete global.fetch;
+  vi.unstubAllGlobals();
 });
 
 test('site names are cleaned up before comparing', () => {
@@ -77,63 +85,61 @@ test('site names are cleaned up before comparing', () => {
 });
 
 test('the box starts with stevecodeguy.com', () => {
-  global.fetch = fakeServer();
-  expect(renderChecks().getByLabelText('Website to check').value).toBe('stevecodeguy.com');
+  fakeServer();
+  expect(renderChecks().getByLabelText('Website to check')).toHaveValue('stevecodeguy.com');
 });
 
 test('a shared link like /demos?url=github.com fills in that site', () => {
-  global.fetch = fakeServer();
-  expect(renderChecks('/demos?url=github.com').getByLabelText('Website to check').value).toBe('github.com');
+  fakeServer();
+  expect(renderChecks('/demos?url=github.com').getByLabelText('Website to check')).toHaveValue('github.com');
 });
 
 test('nothing runs until the button is pressed', () => {
-  global.fetch = fakeServer();
+  const server = fakeServer();
   renderChecks();
-  expect(global.fetch).not.toHaveBeenCalled();
+  expect(server).not.toHaveBeenCalled();
 });
 
 test('checking stevecodeguy.com runs the website checks and every back-end check', async () => {
-  global.fetch = fakeServer();
+  const server = fakeServer();
   const { container, getByText } = renderChecks();
   fireEvent.click(getByText('Run checks'));
   await waitFor(() => expect(getByText(/10 passed, 0 failed/)).toBeInTheDocument());
   expect(getByText(/1 passed, 1 failed · 120 ms/)).toBeInTheDocument();
   expect(badgeOf(container, 'hsts')).toBe('FAIL');
-  expect(global.fetch).toHaveBeenCalledWith('/api/scan?url=stevecodeguy.com', { cache: 'no-store' });
+  expect(server).toHaveBeenCalledWith('/api/scan?url=stevecodeguy.com', { cache: 'no-store' });
 });
 
 test('another website gets only the website checks', async () => {
-  global.fetch = fakeServer();
+  const server = fakeServer();
   const { container, getByText, getByLabelText } = renderChecks();
-  setSite(getByLabelText, 'example.com');
+  setSite(getByLabelText('Website to check'), 'example.com');
   fireEvent.click(getByText('Run checks'));
   await waitFor(() => expect(getByText(/1 passed, 1 failed/)).toBeInTheDocument());
   expect(container.querySelector('[data-check="up"]')).toBeNull();
-  const paths = global.fetch.mock.calls.map(([path]) => path);
+  const paths = server.mock.calls.map(([path]) => path);
   expect(paths).toEqual(['/api/scan?url=example.com']);
 });
 
 test('a refused website shows the reason', async () => {
-  global.fetch = fakeServer({ scanRefuses: true });
+  fakeServer({ scanRefuses: true });
   const { getByText, getByLabelText } = renderChecks();
-  setSite(getByLabelText, '10.0.0.1');
+  setSite(getByLabelText('Website to check'), '10.0.0.1');
   fireEvent.click(getByText('Run checks'));
   await waitFor(() => expect(getByText(/Not checked: that is a private or reserved address/)).toBeInTheDocument());
 });
 
 test('the forged-signature check really sends a 64-character signature', async () => {
-  global.fetch = fakeServer();
+  const server = fakeServer();
   const { getByText } = renderChecks();
   fireEvent.click(getByText('Run checks'));
   await waitFor(() => expect(getByText(/10 passed/)).toBeInTheDocument());
-  const forged = global.fetch.mock.calls.find(
-    ([, options]) => options && options.headers && options.headers['X-Webhook-Signature'],
-  );
-  expect(forged[1].headers['X-Webhook-Signature']).toMatch(/^[0-9a-f]{64}$/);
+  const signatures = server.mock.calls.flatMap(([, options]) => options?.headers?.['X-Webhook-Signature'] ?? []);
+  expect(signatures).toEqual([expect.stringMatching(/^[0-9a-f]{64}$/)]);
 });
 
 test('a webhook that lets anyone in fails both signature checks', async () => {
-  global.fetch = fakeServer({ acceptsAnyone: true });
+  fakeServer({ acceptsAnyone: true });
   const { container, getByText } = renderChecks();
   fireEvent.click(getByText('Run checks'));
   await waitFor(() => expect(getByText(/8 passed, 2 failed/)).toBeInTheDocument());
@@ -142,7 +148,7 @@ test('a webhook that lets anyone in fails both signature checks', async () => {
 });
 
 test('a server that trusts any session token fails both token checks', async () => {
-  global.fetch = fakeServer({ acceptsAnyToken: true });
+  fakeServer({ acceptsAnyToken: true });
   const { container, getByText } = renderChecks();
   fireEvent.click(getByText('Run checks'));
   await waitFor(() => expect(getByText(/8 passed, 2 failed/)).toBeInTheDocument());
@@ -152,23 +158,25 @@ test('a server that trusts any session token fails both token checks', async () 
 });
 
 test('the made-up tokens claim to be admin and carry no real signature', async () => {
-  global.fetch = fakeServer();
+  const server = fakeServer();
   const { getByText } = renderChecks();
   fireEvent.click(getByText('Run checks'));
   await waitFor(() => expect(getByText(/10 passed/)).toBeInTheDocument());
-  const tokens = global.fetch.mock.calls
-    .map(([, options]) => options && options.headers && options.headers.Authorization)
-    .filter(Boolean)
-    .map((h) => h.replace('Bearer ', '').split('.'));
-  expect(tokens).toHaveLength(2);
-  const decode = (part) => JSON.parse(atob(part.replace(/-/g, '+').replace(/_/g, '/')));
-  expect(tokens.map(([h]) => decode(h).alg)).toEqual(['HS256', 'none']);
-  expect(decode(tokens[0][1]).login).toBe('admin');
-  expect(tokens[1][2]).toBe('');
+  const decode = (part = '') => JSON.parse(atob(part.replace(/-/g, '+').replace(/_/g, '/')));
+  const tokens = server.mock.calls
+    .flatMap(([, options]) => options?.headers?.Authorization ?? [])
+    .map((h) => {
+      const [header, claims, signature] = h.replace('Bearer ', '').split('.');
+      return { alg: decode(header).alg, login: decode(claims).login, signature };
+    });
+  expect(tokens).toEqual([
+    { alg: 'HS256', login: 'admin', signature: expect.stringMatching(/./) },
+    { alg: 'none', login: 'admin', signature: '' },
+  ]);
 });
 
 test('mismatched front-end and back-end versions are caught', async () => {
-  global.fetch = fakeServer({ oldWeb: true });
+  fakeServer({ oldWeb: true });
   const { container, getByText } = renderChecks();
   fireEvent.click(getByText('Run checks'));
   await waitFor(() => expect(getByText(/9 passed, 1 failed/)).toBeInTheDocument());
@@ -176,7 +184,7 @@ test('mismatched front-end and back-end versions are caught', async () => {
 });
 
 test('no network shows failures instead of breaking the page', async () => {
-  global.fetch = vi.fn(async () => {
+  vi.stubGlobal('fetch', async () => {
     throw new Error('offline');
   });
   const { container, getByText } = renderChecks();

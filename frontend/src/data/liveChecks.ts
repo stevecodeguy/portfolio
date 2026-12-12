@@ -12,19 +12,31 @@
 //   request  the request it sends, shown on the page
 //   expect   what a correct reply looks like
 //   code     link to the code or setting that makes it true
-//   run      async function; returns { pass, got } (or { skip, got })
+//   run      async function; returns { pass, got }
 //
 // Only fetch features that work everywhere are used (status, json, text,
 // headers.get), so the tests can stand in a fake fetch.
 
+import type { Health } from '../api';
+
+export type OwnCheck = {
+  id: string;
+  title: string;
+  why: string;
+  request: string;
+  expect: string;
+  code: string;
+  run: () => Promise<{ pass: boolean; got: string }>;
+};
+
 const repo = 'https://github.com/stevecodeguy/portfolio/blob/master';
 
 // fetch, but never from the browser's cache: always ask the server.
-function ask(path, options = {}) {
+function ask(path: string, options: RequestInit = {}) {
   return fetch(path, { cache: 'no-store', ...options });
 }
 
-function shortVersion(v) {
+function shortVersion(v: string) {
   return /^[0-9a-f]{40}$/.test(v) ? v.slice(0, 7) : v;
 }
 
@@ -37,13 +49,13 @@ function forgedSignature() {
 }
 
 // base64url, the text form JWTs use: base64 with - and _ and no padding.
-function base64url(text) {
+function base64url(text: string) {
   return btoa(text).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
 // A JWT (JSON Web Token) that claims to be "admin". It is built in the
 // browser, so it can't have the server's signature.
-function fakeToken(alg, signature) {
+function fakeToken(alg: string, signature: string) {
   const now = Math.floor(Date.now() / 1000);
   const header = base64url(JSON.stringify({ alg, typ: 'JWT' }));
   const claims = base64url(JSON.stringify({
@@ -52,7 +64,7 @@ function fakeToken(alg, signature) {
   return `${header}.${claims}.${signature}`;
 }
 
-const liveChecks = [
+const liveChecks: OwnCheck[] = [
   {
     id: 'up',
     title: 'The back end is running',
@@ -62,7 +74,7 @@ const liveChecks = [
     code: `${repo}/server/main.go`,
     run: async () => {
       const res = await ask('/api/health');
-      const body = await res.json();
+      const body = (await res.json()) as Health;
       return {
         pass: res.status === 200 && body.status === 'ok',
         got: `${res.status}, status "${body.status}", version ${shortVersion(body.version)}`,
@@ -78,7 +90,7 @@ const liveChecks = [
     code: `${repo}/.github/workflows/deploy.yml`,
     run: async () => {
       const web = (await (await ask('/version.txt')).text()).trim();
-      const api = (await (await ask('/api/health')).json()).version;
+      const api = ((await (await ask('/api/health')).json()) as Health).version;
       return {
         pass: web !== '' && web === api,
         got: `web ${shortVersion(web)}, server ${shortVersion(api)}`,

@@ -1,8 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
+
+import type { Crew, Equipment, EquipmentReply, RanQuery } from '../../api';
 
 const repo = 'https://github.com/stevecodeguy/portfolio/blob/master/server';
 
-const LISTS = [
+type Show = 'all' | 'available' | 'out';
+
+// What one click did, and every query the server ran for it.
+type Log = { title: string; queries: RanQuery[] };
+
+const LISTS: { show: Show; label: string }[] = [
   { show: 'all', label: 'Show everything' },
   { show: 'available', label: 'Show available' },
   { show: 'out', label: 'Show checked out' },
@@ -10,43 +17,45 @@ const LISTS = [
 
 // Asks the Go server for something. Always returns an object: the reply, or
 // { error } if the server could not be reached.
-async function ask(path, options) {
+async function ask(path: string, options?: RequestInit): Promise<EquipmentReply> {
   try {
     const res = await fetch(`/api/equipment${path}`, { cache: 'no-store', ...options });
-    return await res.json();
-  } catch (err) {
+    return (await res.json()) as EquipmentReply;
+  } catch {
     return { error: 'could not reach the equipment database' };
   }
 }
 
-function post(path, body) {
+function post(path: string, body: object = {}) {
   return ask(path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body || {}),
+    body: JSON.stringify(body),
   });
 }
 
 function doNothing() {}
 
 // onLoaded is called once, after the list first appears.
-export default function EquipmentDemo({ onLoaded = doNothing }) {
-  const [crews, setCrews] = useState([]);
+export default function EquipmentDemo({ onLoaded = doNothing }: { onLoaded?: () => void }) {
+  const [crews, setCrews] = useState<Crew[]>([]);
   const [crewId, setCrewId] = useState('');
-  const [show, setShow] = useState('all');
-  const [items, setItems] = useState(null); // null until the first reply
+  const [show, setShow] = useState<Show>('all');
+  const [items, setItems] = useState<Equipment[] | null>(null); // null until the first reply
   const [ready, setReady] = useState(false); // true once the first list has loaded
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
-  // What the last click did, and every query the server ran for it.
-  const [log, setLog] = useState({ title: '', queries: [] });
+  const [log, setLog] = useState<Log>({ title: '', queries: [] });
 
   // Replies can arrive after the visitor has left the page. Ignore those.
   const onPage = useRef(true);
-  useEffect(() => () => { onPage.current = false; }, []);
+  useEffect(() => {
+    onPage.current = true;
+    return () => { onPage.current = false; };
+  }, []);
 
   // Runs one or more requests for one click, then shows the list again.
-  async function run(title, listToShow, before) {
+  async function run(title: string, listToShow: Show, before?: () => Promise<EquipmentReply>) {
     setBusy(true);
     const replies = before ? [await before()] : [];
     const list = await ask(`?show=${listToShow}`);
@@ -59,7 +68,7 @@ export default function EquipmentDemo({ onLoaded = doNothing }) {
     }
     const failed = replies.find((r) => r.error);
     setMessage(failed ? `Not done: ${failed.error}.` : '');
-    setLog({ title, queries: replies.filter((r) => r.query).map((r) => r.query) });
+    setLog({ title, queries: replies.flatMap((r) => r.query ?? []) });
     setBusy(false);
   }
 
@@ -67,9 +76,10 @@ export default function EquipmentDemo({ onLoaded = doNothing }) {
   useEffect(() => {
     run('Page opened', 'all', async () => {
       const reply = await ask('/crews');
-      if (reply.crews && reply.crews.length > 0 && onPage.current) {
+      const first = reply.crews?.[0];
+      if (reply.crews && first && onPage.current) {
         setCrews(reply.crews);
-        setCrewId(String(reply.crews[0].id));
+        setCrewId(String(first.id));
       }
       return reply;
     }).then(() => {
@@ -83,18 +93,19 @@ export default function EquipmentDemo({ onLoaded = doNothing }) {
     if (ready) onLoaded();
   }, [ready, onLoaded]);
 
-  function checkOut(item) {
+  function checkOut(item: Equipment) {
     const crew = crews.find((c) => String(c.id) === crewId);
+    if (!crew) return; // the button is off until the crews have loaded
     run(`Check out ${item.code} to ${crew.name}`, show, () => post(`/${item.id}/checkout`, { crew: crew.id }));
   }
 
-  function bringBack(item) {
+  function bringBack(item: Equipment) {
     run(`Return ${item.code}`, show, () => post(`/${item.id}/return`));
   }
 
-  function showQueries(event) {
+  function showQueries(event: MouseEvent) {
     event.preventDefault(); // scroll there without changing the address
-    document.getElementById('queries').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    document.getElementById('queries')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 
   return (
@@ -192,25 +203,25 @@ export default function EquipmentDemo({ onLoaded = doNothing }) {
   );
 }
 
-function Status({ item }) {
+function Status({ item }: { item: Equipment }) {
   if (!item.crew) return <span className='equipment-badge equipment-badge--in'>Available</span>;
   return (
     <>
       <span className={`equipment-badge equipment-badge--${item.overdue ? 'late' : 'out'}`}>
         {item.overdue ? 'Overdue' : 'Checked out'}
       </span>
-      <span className='equipment-who'>{item.crew}, <span className='equipment-due'>due {shortDate(item.dueBack)}</span></span>
+      <span className='equipment-who'>{item.crew}, <span className='equipment-due'>due {item.dueBack && shortDate(item.dueBack)}</span></span>
     </>
   );
 }
 
 // "2026-12-14" → "Dec 14". The time is added so the browser reads it as a
 // local day; without it, it would show the day before in Canada.
-function shortDate(day) {
+function shortDate(day: string) {
   return new Date(`${day}T00:00`).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
 }
 
-function QueryLog({ log }) {
+function QueryLog({ log }: { log: Log }) {
   return (
     <section id='queries' className='terminal query-log' aria-label='Queries PostgreSQL ran'>
       <div className='terminal-bar'>

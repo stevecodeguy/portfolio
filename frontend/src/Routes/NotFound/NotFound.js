@@ -13,7 +13,7 @@ export default function NotFound() {
         <div className='container'>
           <div className='btn-row'>
             <Link to='/' className='btn btn--solid'>Home</Link>
-            <Link to='/projects' className='btn btn--ghost'>Projects</Link>
+            <Link to='/demos' className='btn btn--ghost'>Demos</Link>
           </div>
         </div>
       </section>

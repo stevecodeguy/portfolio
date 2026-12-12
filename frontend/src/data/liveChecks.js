@@ -1,4 +1,4 @@
-// This site's own back-end checks, shown on the "Live checks" page when the
+// This site's own back-end checks, shown on the Demos page when the
 // site being checked is stevecodeguy.com. Each one sends a real request from
 // the visitor's browser to the server that sent them this page, and compares
 // the reply with what should happen.
@@ -140,12 +140,12 @@ const liveChecks = [
   {
     id: 'pages',
     title: 'Every page address works directly',
-    why: 'Opening or refreshing a link like /project/pizza loads the site instead of an error.',
-    request: 'GET /project/pizza',
+    why: 'Opening or refreshing a link like /demos loads the site instead of an error.',
+    request: 'GET /demos',
     expect: '200, a web page',
     code: `${repo}/deploy/Caddyfile`,
     run: async () => {
-      const res = await ask('/project/pizza');
+      const res = await ask('/demos');
       const type = res.headers.get('content-type') || '';
       return {
         pass: res.status === 200 && type.includes('text/html'),

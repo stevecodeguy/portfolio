@@ -79,7 +79,10 @@ export default function LiveChecks({ checks = ownSiteChecks }) {
     setOwn({});
 
     // Keep the site in the address bar, so a result can be shared.
-    history.replace({ search: target === DEFAULT_SITE ? '' : `?url=${encodeURIComponent(target)}` });
+    history.replace({
+      search: target === DEFAULT_SITE ? '' : `?url=${encodeURIComponent(target)}`,
+      hash: '#checks', // the page opens at the checker, not at the top
+    });
 
     const scanning = scanSite(target).then(setScan);
     if (isThisSite(target)) {
@@ -94,10 +97,10 @@ export default function LiveChecks({ checks = ownSiteChecks }) {
   return (
     <div className='live-checks'>
       <form className='site-form' onSubmit={run}>
-        <label htmlFor='site'>Website to check</label>
+        <label htmlFor='site-address'>Website to check</label>
         <div className='site-form-row'>
           <input
-            id='site'
+            id='site-address'
             type='text'
             inputMode='url'
             autoComplete='off'

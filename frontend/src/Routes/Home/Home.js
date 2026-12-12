@@ -1,9 +1,8 @@
 import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 
-import { workProjects } from '../../data/projects';
+import { site } from '../../data/projects';
 import { contact } from '../../data/contact';
-import ProjectCard from '../../Components/ProjectCard/ProjectCard';
 import Capabilities from '../../Components/Capabilities/Capabilities';
 
 // The steps every change to this site goes through, shown in the
@@ -22,9 +21,6 @@ export default function Home() {
     document.title = 'Steve Gilkes | Software Developer';
   }, []);
 
-  const featured = workProjects.find((p) => p.featured);
-  const others = workProjects.filter((p) => !p.featured);
-
   return (
     <>
       <section className='hero section--dark'>
@@ -41,7 +37,7 @@ export default function Home() {
               line they write.
             </p>
             <div className='btn-row'>
-              <Link to='/project/stevecodeguy' className='btn btn--solid'>Read the case study</Link>
+              <Link to='/demos' className='btn btn--solid'>Try the demos</Link>
               <Link to='/contact' className='btn btn--ghost'>Get in touch</Link>
             </div>
           </div>
@@ -72,65 +68,33 @@ export default function Home() {
           <h2>What I can do for your team</h2>
           <p className='lead'>
             Each point links to real code you can read, not just a claim.
-            Or <Link to='/checks' className='text-link'>run the live checks</Link> and
+            Or <Link to='/demos#checks' className='text-link'>run the checks</Link> and
             test the server yourself.
           </p>
           <Capabilities />
         </div>
       </section>
 
-      {featured && (
-        <section className='section section--dark'>
-          <div className='container featured-grid'>
-            <div>
-              <span className='label'>featured project</span>
-              <h2>{featured.name}</h2>
-              <p className='lead'>{featured.summary}</p>
-              <div className='btn-row'>
-                <Link to={`/project/${featured.slug}`} className='btn btn--solid'>Read the case study</Link>
-                <a href={contact.siteSource} className='btn btn--ghost'>Read the code</a>
-              </div>
-            </div>
-            <div className='featured-card'>
-              <ul className='check-list'>
-                {featured.highlights.map((h) => <li key={h}>{h}</li>)}
-              </ul>
-            </div>
-          </div>
-        </section>
-      )}
-
-      <section className='section' id='about'>
-        <div className='container about-grid'>
+      <section className='section section--dark'>
+        <div className='container featured-grid'>
           <div>
-            <span className='label'>about</span>
-            <h2>Hi there!</h2>
-            <p>
-              I’m Steve Gilkes, a developer who builds practical web apps that
-              people actually use. I’ve built websites for local businesses and
-              clubs, and the server this site runs on.
-            </p>
-            <p>
-              My favourite projects are the ones where I get to sit with the
-              people who will use the tool, learn how they work, and keep
-              improving it after it launches.
-            </p>
+            <span className='label'>featured project</span>
+            <h2>{site.name}</h2>
+            <p className='lead'>{site.summary}</p>
             <div className='btn-row'>
-              <Link to='/projects' className='btn btn--solid'>All projects</Link>
-              <Link to='/skills' className='btn btn--ghost'>My skills</Link>
+              <Link to='/demos#site' className='btn btn--solid'>Read the case study</Link>
+              <a href={contact.siteSource} className='btn btn--ghost'>Read the code</a>
             </div>
           </div>
-
-          <div>
-            <span className='label'>other work</span>
-            <div className='project-grid project-grid--tight'>
-              {others.map((p) => <ProjectCard key={p.slug} project={p} />)}
-            </div>
+          <div className='featured-card'>
+            <ul className='check-list'>
+              {site.highlights.map((h) => <li key={h}>{h}</li>)}
+            </ul>
           </div>
         </div>
       </section>
 
-      <section className='section section--no-top'>
+      <section className='section'>
         <div className='container'>
           <div className='cta'>
             <div>

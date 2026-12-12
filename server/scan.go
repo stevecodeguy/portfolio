@@ -2,7 +2,7 @@ package main
 
 // Website checks: GET /api/scan?url=example.com
 //
-// The "Live checks" page lets a visitor check any website. A browser is not
+// The Demos page lets a visitor check any website. A browser is not
 // allowed to read another site's replies (a browser rule called CORS), so
 // this server visits the site instead and reports what it found.
 //
@@ -46,7 +46,7 @@ const (
 	scanWindow         = 10 * time.Minute
 	scanTimeout        = 25 * time.Second
 	maxScanRead        = 1 << 20 // 1 MB
-	userAgent          = "stevecodeguy-site-check/1.0 (+https://stevecodeguy.com/checks)"
+	userAgent          = "stevecodeguy-site-check/1.0 (+https://stevecodeguy.com/demos)"
 )
 
 // errBlocked means a connection was refused because the address is not a

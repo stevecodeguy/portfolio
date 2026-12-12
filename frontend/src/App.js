@@ -10,47 +10,53 @@ import {
 import Header from './Components/Header/Header';
 import Footer from './Components/Footer/Footer';
 import Home from './Routes/Home/Home';
-import ProjectsPage from './Routes/Projects/ProjectsPage';
-import ProjectDetail from './Routes/Projects/ProjectDetail';
 import Skills from './Routes/Skills/Skills';
 import Contact from './Routes/Contact/Contact';
-import Checks from './Routes/Checks/Checks';
+import Demos from './Routes/Demos/Demos';
 import SignIn from './Routes/SignIn/SignIn';
 import NotFound from './Routes/NotFound/NotFound';
 
 import './Routes/pages.css';
 
 // When the page changes, start at the top instead of keeping the old
-// scroll position.
-function ScrollToTop() {
-  const { pathname } = useLocation();
+// scroll position. An address like /demos#site goes to that section.
+function ScrollToPlace() {
+  const { pathname, hash, key } = useLocation();
   useEffect(() => {
     document.documentElement.scrollTop = 0;
   }, [pathname]);
+  // "key" changes on every click, so clicking the same link twice works.
+  useEffect(() => {
+    const section = hash && document.getElementById(hash.slice(1));
+    if (section) section.scrollIntoView();
+  }, [pathname, hash, key]);
   return null;
 }
 
 export default function App() {
   return (
     <Router>
-      <ScrollToTop />
+      <ScrollToPlace />
       <Header />
       <main id='main'>
         <Switch>
           <Route exact path='/' component={Home} />
-          <Route exact path='/projects' component={ProjectsPage} />
-          {/* Removed project: send its old address to the project list.
-              Must come before the /project/:slug route below. */}
-          <Redirect from='/project/vulcan' to='/projects' />
-          <Route path='/project/:slug' component={ProjectDetail} />
+          <Route path='/demos' component={Demos} />
           <Route path='/skills' component={Skills} />
-          <Route path='/checks' component={Checks} />
           <Route path='/sign-in' component={SignIn} />
           <Route path='/contact' component={Contact} />
 
           {/* Old addresses from the previous version of the site. */}
           <Redirect from='/tools' to='/skills' />
-          <Redirect from='/work' to='/project/grappling' />
+          <Redirect from='/work' to='/demos' />
+          <Redirect from='/projects' to='/demos' />
+          <Redirect from='/project/stevecodeguy' to='/demos#site' />
+          <Redirect from='/project' to='/demos' />
+          {/* Keep the "?url=..." part, so shared check links still work. */}
+          <Route
+            path='/checks'
+            render={({ location }) => <Redirect to={{ pathname: '/demos', search: location.search, hash: '#checks' }} />}
+          />
           <Redirect from='/blog' to='/' />
 
           <Route component={NotFound} />

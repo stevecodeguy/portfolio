@@ -26,7 +26,7 @@ const steps = [
   ['The server swaps the code for a GitHub token.',
     'It sends its secret app key and the PKCE verifier. Someone who steals the code on the way can’t use it without the verifier.'],
   ['It asks GitHub who you are, then forgets the token.',
-    'Nothing is saved: no database, no log of your profile.'],
+    'Your GitHub profile isn’t saved, not in a database and not in a log.'],
   ['You get a JWT session for one hour.',
     'A JWT (JSON Web Token) is a small note saying who you are and until when, signed by the server. Change one letter and the signature no longer matches. It sits in a cookie your browser sends back, but page scripts can’t read it.'],
 ];

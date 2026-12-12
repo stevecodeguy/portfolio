@@ -16,7 +16,7 @@ KEY="smoke-test-key-not-a-real-secret"
 BASE="http://localhost:18080"
 
 cleanup() {
-  docker rm -f smoke-web smoke-server smoke-db >/dev/null 2>&1 || true
+  docker rm -f smoke-slow smoke-web smoke-server smoke-db >/dev/null 2>&1 || true
   docker network rm smoke-net smoke-db-net >/dev/null 2>&1 || true
   docker volume rm smoke-mail smoke-db-data >/dev/null 2>&1 || true
 }
@@ -172,6 +172,23 @@ saved="$(docker cp smoke-server:/data/mail - | tar -t)"
 echo "$saved" | grep -q '\.json$' || fail "no email file saved"
 echo "$saved" | grep -q '/01-hello\.txt$' || fail "attachment not extracted"
 echo "ok: signed webhook saved to the mail volume, with its attachment"
+
+# ---- One stranger can't block real email ----
+# 30 uploads that start and then stall, from another address (a container on
+# the same network). Before, two of these blocked every real email.
+docker run -d --name smoke-slow --network smoke-net --entrypoint sh "$WEB_IMAGE" -c '
+  fake=$(printf "ab%.0s" $(seq 32))
+  for i in $(seq 30); do
+    { printf "POST /hooks/mail HTTP/1.1\r\nHost: x\r\nX-Webhook-Signature: %s\r\nContent-Length: 1000\r\n\r\n{" "$fake"; sleep 30; } | nc smoke-web 8080 &
+  done; wait' >/dev/null
+sleep 3
+docker logs smoke-server 2>&1 | grep -q "too many uploads at once" || fail "the slow uploads didn't reach the server"
+code="$(curl -s -o /dev/null -w '%{http_code}' -X POST \
+  -H 'Content-Type: application/json' -H "X-Webhook-Signature: $sig" \
+  --data-binary "$body" "$BASE/hooks/mail")"
+[ "$code" = 200 ] || fail "real email during slow uploads got $code, want 200"
+docker rm -f smoke-slow >/dev/null
+echo "ok: real email still arrives while a stranger holds uploads open"
 
 # ---- With the database gone, everything else must carry on ----
 docker stop smoke-db >/dev/null

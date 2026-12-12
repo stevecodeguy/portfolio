@@ -13,7 +13,7 @@ export const site = {
     'Equipment check-out demo on PostgreSQL, showing the SQL behind every click',
     'Sign in with GitHub: OAuth 2.0 with PKCE and a signed JWT session, standard library only',
     'Demos page that checks this site, or any website, from your browser',
-    'Server hardening: SSH keys only, firewall, non-root containers, secrets kept out of git',
+    'Server hardening: SSH keys only, firewall, Go server runs as a non-root user, secrets kept out of git',
     'Built with an AI coding assistant; every change reviewed and covered by tests',
   ],
   // Longer write-up, shown under the summary.
@@ -36,7 +36,7 @@ export const site = {
     {
       heading: 'Security choices',
       text:
-        'The webhook only accepts requests signed with a shared secret (HMAC). Attachment names from strangers are cleaned so they cannot escape their folder. Containers run as a non-root user. The deploy key can only run one script, and that script only accepts a 40-character version id.',
+        'The webhook only accepts requests signed with a shared secret (HMAC). Attachment names from strangers are cleaned so they cannot escape their folder. No single address can tie up the webhook by holding uploads open. The Go server runs as a non-root user in a nearly empty image. The deploy key can only run one script, which can switch to a published version but refuses any change to the server’s Docker setup.',
     },
     {
       heading: 'Reviewing AI-written code',

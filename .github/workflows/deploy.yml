@@ -30,6 +30,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # deploy.sh is the lock on the deploy key, so test it first.
+      - name: Test the deploy script
+        run: deploy/deploy-test.sh
+
       # Each build also runs that part's tests (React tests, Go tests).
       - name: Build the Go server image
         run: >
@@ -87,8 +91,9 @@ jobs:
           printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
-          # The compose file goes in as deploy.sh's input. deploy.sh checks
-          # it and only uses it if the new images downloaded fine.
+          # deploy.sh only compares this compose file with the server's copy.
+          # If they differ, the deploy stops until the new one has been
+          # copied over by hand (see deploy/README.md).
           ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes "$SERVER" "${{ github.sha }}" \
             < deploy/docker-compose.yml
 

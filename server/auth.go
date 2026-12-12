@@ -226,7 +226,7 @@ func (a *githubAuth) handleCallback(w http.ResponseWriter, r *http.Request) {
 		Secure:   true,
 		SameSite: http.SameSiteLaxMode,
 	})
-	slog.Info("signed in", "login", user.Login)
+	slog.Info("someone signed in") // not who: the sign-in page promises no log of it
 	http.Redirect(w, r, "/sign-in", http.StatusFound)
 }
 

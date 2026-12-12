@@ -1,7 +1,7 @@
 import React from 'react';
 
 import PageHeader from '../../Components/PageHeader/PageHeader';
-import { TagList } from '../../Components/ProjectCard/ProjectCard';
+import TagList from '../../Components/TagList/TagList';
 
 // Only list things there is real work to point to.
 const groups = [

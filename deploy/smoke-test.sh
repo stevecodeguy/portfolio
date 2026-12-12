@@ -1,11 +1,11 @@
 #!/bin/sh
-# Starts both images together, like on the server but on plain HTTP, and
+# Starts both images together with a PostgreSQL database, like on the server but on plain HTTP, and
 # checks them through Caddy. GitHub Actions runs this on every build. It
 # also works on a laptop:
 #
 #   deploy/smoke-test.sh <web-image> <server-image> <expected-version>
 #
-# It uses a made-up webhook key and GitHub app settings. The real ones are
+# It uses a made-up webhook key, database password and GitHub app settings. The real ones are
 # only on the server.
 set -eu
 
@@ -16,14 +16,16 @@ KEY="smoke-test-key-not-a-real-secret"
 BASE="http://localhost:18080"
 
 cleanup() {
-  docker rm -f smoke-web smoke-server >/dev/null 2>&1 || true
-  docker network rm smoke-net >/dev/null 2>&1 || true
-  docker volume rm smoke-mail >/dev/null 2>&1 || true
+  docker rm -f smoke-web smoke-server smoke-db >/dev/null 2>&1 || true
+  docker network rm smoke-net smoke-db-net >/dev/null 2>&1 || true
+  docker volume rm smoke-mail smoke-db-data >/dev/null 2>&1 || true
 }
 fail() {
   echo "FAILED: $*" >&2
   echo "---- Go server log ----" >&2
   docker logs smoke-server >&2 || true
+  echo "---- Database log ----" >&2
+  docker logs smoke-db >&2 || true
   echo "---- Caddy log ----" >&2
   docker logs smoke-web >&2 || true
   exit 1
@@ -32,12 +34,23 @@ cleanup
 trap cleanup EXIT
 
 docker network create smoke-net >/dev/null
+# The database gets its own network, like in docker-compose.yml. The image
+# and settings here should match that file.
+docker network create --internal smoke-db-net >/dev/null
+docker run -d --name smoke-db --network smoke-db-net --network-alias db \
+  -e POSTGRES_PASSWORD=smoke-not-a-real-password -e POSTGRES_DB=equipment \
+  -v smoke-db-data:/var/lib/postgresql/data --memory 160m \
+  postgres:17-alpine postgres -c shared_buffers=16MB -c max_connections=15 >/dev/null
+
 # A fresh named volume, just like the first deploy on the server. This
 # proves the non-root Go program can write to it.
-docker run -d --name smoke-server --network smoke-net --network-alias server \
+docker create --name smoke-server --network smoke-net --network-alias server \
   -e FORWARD_EMAIL_WEBHOOK_KEY="$KEY" \
   -e GITHUB_CLIENT_ID=smoke-client-id -e GITHUB_CLIENT_SECRET=smoke-not-a-real-secret \
+  -e DB_HOST=db -e POSTGRES_PASSWORD=smoke-not-a-real-password \
   -v smoke-mail:/data "$SERVER_IMAGE" >/dev/null
+docker network connect smoke-db-net smoke-server
+docker start smoke-server >/dev/null
 docker run -d --name smoke-web --network smoke-net -p 18080:8080 \
   -e SITE_ADDRESS=:8080 -e WWW_ADDRESS=:8081 "$WEB_IMAGE" >/dev/null
 
@@ -49,11 +62,11 @@ done
 
 # ---- The React site ----
 curl -fsS "$BASE/" | grep -q '<div id="root">' || fail "home page"
-curl -fsS -o /dev/null "$BASE/project/pizza" || fail "React Router page"
+curl -fsS -o /dev/null "$BASE/demos" || fail "React Router page"
 [ "$(curl -fsS "$BASE/version.txt")" = "$VERSION" ] || fail "version.txt"
 echo "ok: React site"
 
-# ---- Security headers (the site's "Live checks" page also checks these) ----
+# ---- Security headers (the site's Demos page also checks these) ----
 headers="$(curl -fsS -D - -o /dev/null "$BASE/" | tr -d '\r')"
 for h in Strict-Transport-Security X-Content-Type-Options X-Frame-Options Referrer-Policy Content-Security-Policy; do
   echo "$headers" | grep -qi "^$h:" || fail "missing header $h"
@@ -94,6 +107,55 @@ back="$(curl -s -D - -o /dev/null "$BASE/auth/github/callback?code=x&state=y" | 
 echo "$back" | grep -qi '^location: /sign-in?error=expired' || fail "unstarted callback should be refused"
 echo "ok: sign-in with GitHub (PKCE, safe cookies, refuses unstarted callbacks)"
 
+# ---- Equipment demo, on a real PostgreSQL ----
+# A brand-new database needs a few seconds (up to 45 here) to start.
+for i in $(seq 1 90); do
+  curl -fsS "$BASE/api/equipment" >/dev/null 2>&1 && break
+  sleep 0.5
+done
+post() { # prints the reply, then the status code on its own line
+  curl -s -w '\n%{http_code}\n' -X POST -H 'Content-Type: application/json' -d "${2:-}" "$BASE/api/equipment/$1"
+}
+rows() { # how many machines are in a list: all, available or out
+  curl -fsS "$BASE/api/equipment?show=$1" | grep -o '"code":' | wc -l
+}
+[ "$(rows all)" -eq 12 ] || fail "equipment list should have 12 machines"
+[ "$(rows available)" -eq 7 ] && [ "$(rows out)" -eq 5 ] || fail "equipment should start as 7 in, 5 out"
+curl -fsS "$BASE/api/equipment?show=out" | grep -q '"sql":"SELECT e.id' || fail "the reply should include the query"
+curl -fsS "$BASE/api/equipment/crews" | grep -q 'Paving Crew A' || fail "crew list"
+
+# Machine 2 is free. Ten people ask for it at once: exactly one may get it.
+race="$(for i in 1 2 3 4 5 6 7 8 9 10; do post 2/checkout '{"crew":1}' | tail -n 1 & done; wait)"
+[ "$(echo "$race" | grep -c 200)" -eq 1 ] && [ "$(echo "$race" | grep -c 409)" -eq 9 ] \
+  || fail "ten check-outs at once should give one 200 and nine 409s, got: $(echo $race)"
+[ "$(rows out)" -eq 6 ] || fail "the check-out was not saved"
+# Due three days from today, where today is the date in BC.
+due="$(docker exec smoke-db psql -U postgres -d equipment -Atc \
+  "SELECT due_back = (now() AT TIME ZONE 'America/Vancouver')::date + 3 FROM equipment WHERE id = 2")"
+[ "$due" = t ] || fail "the due date should be three days from today in BC"
+post 2/return | tail -n 1 | grep -q 200 || fail "return"
+post 2/return | tail -n 1 | grep -q 409 || fail "returning twice should be refused"
+post 2/checkout '{"crew":99}' | tail -n 1 | grep -q 400 || fail "unknown crew should be refused"
+# SQL typed where a number belongs must be refused, and change nothing.
+post '2%20OR%201=1/return' | tail -n 1 | grep -q 400 || fail "SQL in the id should be refused"
+post 2/checkout '{"crew":"1; DROP TABLE equipment"}' | tail -n 1 | grep -q 400 || fail "SQL in the crew should be refused"
+post 2/checkout '{"crew":1}' >/dev/null
+post reset | tail -n 1 | grep -q 200 || fail "reset"
+[ "$(rows out)" -eq 5 ] || fail "reset should go back to 5 out"
+echo "ok: equipment check-out, return, reset, and ten at once"
+
+# The website's database user must not be able to do more than the demo needs.
+# First prove this way of asking works at all, with something it may do.
+docker exec smoke-db psql -U postgres -d equipment -q -v ON_ERROR_STOP=1 \
+  -c "SET ROLE equipment_app" -c "SELECT count(*) FROM equipment" >/dev/null || fail "the website's database user can't read"
+for sql in "DELETE FROM equipment" "DROP TABLE equipment" "UPDATE equipment SET name = 'x'" "INSERT INTO crews VALUES (9, 'x')" "CREATE TABLE x (a int)"; do
+  if docker exec smoke-db psql -U postgres -d equipment -q -v ON_ERROR_STOP=1 \
+    -c "SET ROLE equipment_app" -c "$sql" >/dev/null 2>&1; then
+    fail "the website's database user was allowed to run: $sql"
+  fi
+done
+echo "ok: the website's database user can't delete, drop, rename or add"
+
 code="$(curl -s -o /dev/null -w '%{http_code}' -X POST -d '{}' "$BASE/hooks/mail")"
 [ "$code" = 401 ] || fail "unsigned webhook got $code, want 401"
 echo "ok: unsigned webhook refused"
@@ -110,5 +172,15 @@ saved="$(docker cp smoke-server:/data/mail - | tar -t)"
 echo "$saved" | grep -q '\.json$' || fail "no email file saved"
 echo "$saved" | grep -q '/01-hello\.txt$' || fail "attachment not extracted"
 echo "ok: signed webhook saved to the mail volume, with its attachment"
+
+# ---- With the database gone, everything else must carry on ----
+docker stop smoke-db >/dev/null
+code="$(curl -s -o /dev/null -w '%{http_code}' "$BASE/api/equipment")"
+[ "$code" = 503 ] || fail "equipment without a database got $code, want 503"
+code="$(curl -s -o /dev/null -w '%{http_code}' -X POST \
+  -H 'Content-Type: application/json' -H "X-Webhook-Signature: $sig" \
+  --data-binary "$body" "$BASE/hooks/mail")"
+[ "$code" = 200 ] || fail "webhook without a database got $code, want 200"
+echo "ok: email still works with the database stopped"
 
 echo "all smoke tests passed"

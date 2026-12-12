@@ -27,13 +27,47 @@ services:
     # Holds FORWARD_EMAIL_WEBHOOK_KEY=... and, for the sign-in demo,
     # GITHUB_CLIENT_ID=... and GITHUB_CLIENT_SECRET=... It is made by hand
     # on the server (see deploy/README.md) and is never put in git.
-    env_file: server.env
+    #
+    # db.env holds POSTGRES_PASSWORD=... for the equipment demo, also made by
+    # hand. If either file is missing, deploy.sh stops before changing
+    # anything.
+    env_file:
+      - server.env
+      - db.env
+    environment:
+      DB_HOST: db
+    networks:
+      - default
+      - database
     volumes:
       - mail_data:/data # every received email, one file each
     # No "ports:" on purpose. Only Caddy can reach this container, over
     # Docker's private network. The internet can't reach it directly.
 
+  # PostgreSQL for the equipment demo. It only holds made-up data, which the
+  # Go server builds again at every start (server/equipment.sql).
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    env_file: db.env
+    environment:
+      POSTGRES_DB: equipment
+    # Small settings for a small server.
+    command: postgres -c shared_buffers=16MB -c max_connections=15
+    mem_limit: 160m
+    networks:
+      - database # no "ports:", and Caddy isn't on this network
+    volumes:
+      - db_data:/var/lib/postgresql/data
+
+networks:
+  # Only the Go server and the database. "internal" means no way out to the
+  # internet either.
+  database:
+    internal: true
+
 volumes:
   caddy_data:
   caddy_config:
   mail_data:
+  db_data:

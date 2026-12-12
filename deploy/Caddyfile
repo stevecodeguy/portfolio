@@ -15,7 +15,7 @@
 	encode zstd gzip
 
 	# ---- Security headers, sent with every reply ----
-	# The "Live checks" page on the site reads these to prove they are set.
+	# The Demos page on the site reads these to prove they are set.
 	header {
 		# Browsers must use HTTPS for this site for the next year,
 		# even if someone types or clicks an http:// link.
@@ -68,7 +68,7 @@
 		@unhashed not path /static/*
 		header @unhashed Cache-Control "no-cache"
 
-		# The site uses React Router: a path like /project/pizza is not a real
+		# The site uses React Router: a path like /demos is not a real
 		# file. If no file matches, send index.html and let React show the page.
 		try_files {path} /index.html
 		file_server

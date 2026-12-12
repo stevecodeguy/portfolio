@@ -102,7 +102,7 @@ jobs:
             api="$(curl --silent https://stevecodeguy.com/api/health || true)"
             if [ "$web" = "$want" ] && echo "$api" | grep -q "\"version\":\"$want\""; then
               echo "live site and Go server are both running $want"
-              curl --fail --silent --show-error -o /dev/null https://stevecodeguy.com/project/pizza
+              curl --fail --silent --show-error -o /dev/null https://stevecodeguy.com/demos
               exit 0
             fi
             echo "not yet: version.txt='${web}' /api/health='${api}', waiting..."

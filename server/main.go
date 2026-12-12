@@ -15,10 +15,19 @@
 //	GET  /api/me                 who is signed in (from the JWT)
 //	GET  /api/auth/status        is sign-in switched on
 //
+// And the equipment check-out demo, which uses PostgreSQL (see equipment.go):
+//
+//	GET  /api/equipment                  what is in the yard, what is out
+//	GET  /api/equipment/crews            who can check things out
+//	POST /api/equipment/{id}/checkout    take something
+//	POST /api/equipment/{id}/return      bring it back
+//	POST /api/equipment/reset            back to the starting data
+//
 // Each email is saved as <dir>/<id>.json, and its attachments as normal
 // files in <dir>/<id>/.
 //
-// It uses only Go's standard library.
+// It uses Go's standard library, plus one outside package: lib/pq, which
+// lets Go talk to PostgreSQL.
 package main
 
 import (
@@ -90,9 +99,13 @@ func main() {
 		slog.Info("GitHub sign-in is off: GITHUB_CLIENT_ID or GITHUB_CLIENT_SECRET is not set")
 	}
 
+	// Equipment demo. Also optional: without a database, only that demo is
+	// switched off.
+	equipment := newEquipmentDemo()
+
 	srv := &http.Server{
 		Addr:              addr,
-		Handler:           newMux(hook, newScanner(), auth),
+		Handler:           newMux(hook, newScanner(), auth, equipment),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       120 * time.Second, // room for a 100 MB email
 		WriteTimeout:      120 * time.Second,
@@ -103,6 +116,14 @@ func main() {
 	// (up to 20 seconds) instead of cutting them off mid-email.
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
+
+	if dbHost := os.Getenv("DB_HOST"); dbHost != "" {
+		// In the background, so a slow or broken database can't delay email.
+		go equipment.run(ctx, dbHost, os.Getenv("POSTGRES_PASSWORD"))
+	} else {
+		slog.Info("equipment demo is off: DB_HOST is not set")
+	}
+
 	go func() {
 		<-ctx.Done()
 		slog.Info("shutting down")
@@ -122,7 +143,7 @@ func main() {
 
 // newMux lists every path the server answers. Anything else gets 404,
 // and a wrong method (like GET /hooks/mail) gets 405.
-func newMux(hook *mailHook, scan *scanner, auth *githubAuth) *http.ServeMux {
+func newMux(hook *mailHook, scan *scanner, auth *githubAuth, equipment *equipmentDemo) *http.ServeMux {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/health", handleHealth)
 	mux.Handle("GET /api/scan", scan)
@@ -132,6 +153,11 @@ func newMux(hook *mailHook, scan *scanner, auth *githubAuth) *http.ServeMux {
 	mux.HandleFunc("POST /auth/logout", auth.handleLogout)
 	mux.HandleFunc("GET /api/me", auth.handleMe)
 	mux.HandleFunc("GET /api/auth/status", auth.handleStatus)
+	mux.HandleFunc("GET /api/equipment", equipment.guard(equipment.handleList))
+	mux.HandleFunc("GET /api/equipment/crews", equipment.guard(equipment.handleCrews))
+	mux.HandleFunc("POST /api/equipment/{id}/checkout", equipment.guard(equipment.handleCheckOut))
+	mux.HandleFunc("POST /api/equipment/{id}/return", equipment.guard(equipment.handleReturn))
+	mux.HandleFunc("POST /api/equipment/reset", equipment.guard(equipment.handleReset))
 	return mux
 }
 

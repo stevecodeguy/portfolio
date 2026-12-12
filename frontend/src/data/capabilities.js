@@ -9,6 +9,7 @@ const capabilities = [
     text:
       'I design, build and run web apps end to end, from the screens people use to the server and database behind them. Many of my projects use Next.js and React. I package apps with Docker and run them together with Docker Compose, so they start the same way on a laptop and on a server.',
     proof: [
+      { label: 'Try the PostgreSQL demo', url: '/demos#equipment' },
       { label: 'Dockerfile', url: `${repo}/blob/master/Dockerfile` },
       { label: 'Compose file', url: `${repo}/blob/master/deploy/docker-compose.yml` },
     ],
@@ -20,7 +21,7 @@ const capabilities = [
     proof: [
       { label: 'Pipeline file', url: `${repo}/blob/master/.github/workflows/deploy.yml` },
       { label: 'Trial run script', url: `${repo}/blob/master/deploy/smoke-test.sh` },
-      { label: 'Run live checks', url: '/checks' },
+      { label: 'Run the checks yourself', url: '/demos#checks' },
     ],
   },
   {
@@ -31,7 +32,7 @@ const capabilities = [
       { label: 'Go tests', url: `${repo}/blob/master/server/mail_test.go` },
       { label: 'Sign in with GitHub (OAuth + JWT)', url: '/sign-in' },
       { label: 'Locked-down deploy script', url: `${repo}/blob/master/deploy/deploy.sh` },
-      { label: 'Run live checks', url: '/checks' },
+      { label: 'Run the checks yourself', url: '/demos#checks' },
     ],
   },
   {
@@ -56,7 +57,6 @@ const capabilities = [
       'I start by learning how people work today, and I write documentation in plain language so others can run and fix what I build without me.',
     proof: [
       { label: 'Deploy guide', url: `${repo}/blob/master/deploy/README.md` },
-      { label: 'Grappling club site', url: '/project/grappling' },
     ],
   },
 ];

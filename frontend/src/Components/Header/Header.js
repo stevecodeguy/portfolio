@@ -5,9 +5,8 @@ import logo from '../../Visual/Images/logo-gold.svg';
 import './Header.css';
 
 const links = [
-  { to: '/projects', label: 'Projects' },
+  { to: '/demos', label: 'Demos' },
   { to: '/skills', label: 'Skills' },
-  { to: '/checks', label: 'Live checks' },
   { to: '/contact', label: 'Contact' },
 ];
 

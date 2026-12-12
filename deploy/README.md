@@ -4,17 +4,20 @@
 
 ```
 internet ──HTTPS──▶ caddy container ──┬─ /api/*, /hooks/*  ──▶ server container (Go)
+                                      │                            │
+                                      │                            └─▶ db container (PostgreSQL)
                                       └─ everything else  ──▶ the React site (inside the caddy image)
 ```
 
 - **caddy** (`ghcr.io/stevecodeguy/portfolio`): HTTPS, the built React site, and passing backend paths to Go.
 - **server** (`ghcr.io/stevecodeguy/portfolio-server`): the Go program in `server/`. It has no open ports; only Caddy can reach it.
+- **db** (`postgres:17-alpine`): made-up data for the equipment demo at `/demos#equipment`. Only the Go server can reach it. If it stops, only that demo stops; the site and incoming email carry on.
 
 ## How a deploy works
 
 1. A push to `master` starts the GitHub Actions workflow (`.github/workflows/deploy.yml`).
 2. The workflow builds both images. The React tests (`frontend/src/App.test.js`) and the Go tests (`server/*_test.go`) run during the builds; if one fails, nothing is deployed.
-3. `deploy/smoke-test.sh` starts both images together and checks the site, `/api/health` and the email webhook through Caddy.
+3. `deploy/smoke-test.sh` starts both images together and checks the site, `/api/health`, the equipment demo and the email webhook through Caddy.
 4. Both images are published to ghcr.io, tagged with the commit hash.
 5. The workflow logs in to the server with a deploy key that can only run `~/site/deploy.sh`. It passes the commit hash, and sends `deploy/docker-compose.yml` as the script's input.
 6. `deploy.sh` checks the new compose file and downloads those exact images. Only if both work does it replace the compose file and restart the containers. If anything fails before that, the running site is left alone.
@@ -30,12 +33,14 @@ Pull requests only do steps 2–3, without publishing anything.
   deploy.sh            copied by hand (from deploy/deploy.sh); see below
   server.env           made by hand, never in git: FORWARD_EMAIL_WEBHOOK_KEY=...,
                        GITHUB_CLIENT_ID=..., GITHUB_CLIENT_SECRET=...
+  db.env               made by hand, never in git: POSTGRES_PASSWORD=...
   .env                 written by deploy.sh: IMAGE_TAG=<commit hash>
 ```
 
 Docker volumes:
 
 - `site_caddy_data`: HTTPS certificates.
+- `site_db_data`: the equipment demo's database. Nothing in it is real; the Go server builds the tables again at every start.
 - `site_mail_data`: every received email, in `/data/mail`:
   - `<id>.json`: the whole email as Forward Email sent it, including the original message in the `raw` field.
   - `<id>/01-photo.png`, `<id>/02-report.pdf`, ...: its attachments as normal files (only if it has any).
@@ -68,6 +73,23 @@ ssh stevecodeguy
 cd ~/site
 touch server.env && chmod 600 server.env
 nano server.env        # one line: FORWARD_EMAIL_WEBHOOK_KEY=<the key>
+```
+
+Create the database password file. **This must exist before the first deploy that includes the database.** Without it, `deploy.sh` stops before changing anything and the running site is left alone. Run this on the laptop. It logs in to the server, makes a random password there without showing it, and refuses to replace a file that already exists:
+
+```
+ssh stevecodeguy 'cd ~/site && test ! -e db.env && umask 077 && echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" > db.env; ls -l ~/site/db.env'
+```
+
+PostgreSQL only reads this password the first time it starts with an empty volume. To change it later, empty the volume too (the data is made up, so nothing is lost):
+
+```
+ssh stevecodeguy
+cd ~/site
+docker compose rm -sf db
+docker volume rm site_db_data
+echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" > db.env
+docker compose up -d
 ```
 
 ### On GitHub

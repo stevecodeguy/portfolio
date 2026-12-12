@@ -97,7 +97,7 @@ type browser struct {
 }
 
 func newBrowser(t *testing.T, a *githubAuth) *browser {
-	site := httptest.NewServer(newMux(&mailHook{key: []byte(testKey)}, newScanner(), a))
+	site := httptest.NewServer(newMux(&mailHook{key: []byte(testKey)}, newScanner(), a, newEquipmentDemo()))
 	t.Cleanup(site.Close)
 	return &browser{t: t, site: site, cookies: map[string]*http.Cookie{}}
 }

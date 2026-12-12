@@ -125,7 +125,7 @@ export default function SignIn() {
             </ol>
             <p className='btn-row'>
               <a className='text-link' href={AUTH_CODE}>Read the code</a>
-              <Link className='text-link' to='/checks'>Test it with live checks</Link>
+              <Link className='text-link' to='/demos#checks'>Try to fool it with fake tokens</Link>
             </p>
           </div>
         </div>

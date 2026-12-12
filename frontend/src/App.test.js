@@ -1,6 +1,18 @@
 import React from 'react';
-import { render, fireEvent, within } from '@testing-library/react';
+import { render, fireEvent, wait, within } from '@testing-library/react';
 import App from './App';
+
+// The pretend browser used by these tests can't scroll, so remember which
+// section the page asked to scroll to.
+let scrolledTo;
+beforeEach(() => {
+  scrolledTo = [];
+  // No server here: requests made when a page opens never get an answer.
+  global.fetch = () => new Promise(() => {});
+  Element.prototype.scrollIntoView = function scrollIntoView() {
+    scrolledTo.push(this.id);
+  };
+});
 
 // The site uses the browser's address to pick a page (React Router), so set
 // the address before each test.
@@ -24,7 +36,6 @@ function mainMenu(screen) {
 test('home page shows the introduction', () => {
   const screen = visit('/');
   expect(pageHeading(screen)).toHaveTextContent(/practical software/i);
-  expect(screen.getByText('Hi there!')).toBeInTheDocument();
 });
 
 test('opening /contact directly shows the contact page', () => {
@@ -39,25 +50,55 @@ test('clicking "Contact" in the menu goes to the contact page', () => {
   expect(pageHeading(screen)).toHaveTextContent('Get in touch');
 });
 
-test('old project address /project/pizza still works', () => {
-  const screen = visit('/project/pizza');
-  expect(pageHeading(screen)).toHaveTextContent('Pizzeria Web Store');
-  expect(screen.getByText('Code').closest('a')).toHaveAttribute(
-    'href',
-    'https://github.com/stevecodeguy/Pizzeria',
-  );
+test('the Demos page has the equipment board, the checker, the sign-in demo, the case study and the games', () => {
+  const screen = visit('/demos');
+  expect(pageHeading(screen)).toHaveTextContent('Don’t take my word for it');
+  const { container } = screen;
+  expect(within(container.querySelector('#equipment')).getByLabelText('Check out as')).toBeInTheDocument();
+  expect(within(container.querySelector('#checks')).getByLabelText('Website to check')).toBeInTheDocument();
+  expect(within(container.querySelector('#oauth')).getByText('Try the sign-in')).toHaveAttribute('href', '/sign-in');
+  expect(container.querySelector('#site')).toHaveTextContent('stevecodeguy.com');
+  expect(container.querySelector('#site')).toHaveTextContent('How it was built');
+  expect(container.querySelector('#games')).toBeInTheDocument();
 });
 
-test('every project card has at least one outside link', () => {
-  const screen = visit('/projects');
-  const cards = screen.getAllByRole('article');
-  expect(cards.length).toBeGreaterThan(0);
-  cards.forEach((card) => {
-    const outside = within(card)
-      .getAllByRole('link')
-      .filter((a) => a.getAttribute('href').startsWith('https://'));
-    expect(outside.length).toBeGreaterThan(0);
+test('no two parts of the Demos page share an id, so links jump to the right one', () => {
+  const ids = [...visit('/demos').container.querySelectorAll('[id]')].map((el) => el.id);
+  expect(new Set(ids).size).toBe(ids.length);
+});
+
+test('the menu shows Demos, and no longer Projects or Live checks', () => {
+  const links = within(mainMenu(visit('/'))).getAllByRole('link').map((a) => a.textContent);
+  expect(links).toEqual(['Demos', 'Skills', 'Contact']);
+});
+
+test('old addresses go to the Demos page', () => {
+  ['/projects', '/work', '/project/pizza', '/project/grappling', '/project/vulcan', '/checks'].forEach((old) => {
+    const screen = visit(old);
+    expect(window.location.pathname).toBe('/demos');
+    expect(screen.container).not.toHaveTextContent(/pizz|grappling|vulcan/i);
+    screen.unmount();
   });
+});
+
+test('a shared /checks?url= link keeps its website', () => {
+  const screen = visit('/checks?url=github.com');
+  expect(window.location.pathname).toBe('/demos');
+  expect(screen.getByLabelText('Website to check').value).toBe('github.com');
+  expect(scrolledTo).toEqual(['checks']);
+});
+
+test('a link to a lower section still lands there after the equipment list loads', async () => {
+  global.fetch = async () => ({ json: async () => ({ items: [], crews: [] }) });
+  visit('/demos#games');
+  expect(scrolledTo).toEqual(['games']);
+  await wait(() => expect(scrolledTo).toEqual(['games', 'games']));
+});
+
+test('the old case study address jumps to that section', () => {
+  visit('/project/stevecodeguy');
+  expect(window.location.pathname + window.location.hash).toBe('/demos#site');
+  expect(scrolledTo).toEqual(['site']);
 });
 
 test('old /tools address goes to the skills page', () => {
@@ -66,8 +107,8 @@ test('old /tools address goes to the skills page', () => {
   expect(pageHeading(screen)).toHaveTextContent('Tools I use');
 });
 
-test('unknown project shows the not-found page', () => {
-  const screen = visit('/project/does-not-exist');
+test('unknown address shows the not-found page', () => {
+  const screen = visit('/does-not-exist');
   expect(pageHeading(screen)).toHaveTextContent('Page not found');
 });
 
@@ -78,23 +119,12 @@ test('home page shows what I can do, each with links to real code', () => {
   expect(proofLinks.length).toBeGreaterThanOrEqual(6);
 });
 
-test('games sit in their own short list, not among the project cards', () => {
-  const screen = visit('/projects');
-  const cards = screen.container.querySelectorAll('.project-card');
-  cards.forEach((card) => {
-    expect(card).not.toHaveTextContent(/arcade|javastroids/i);
-  });
-  const games = screen.container.querySelector('.game-list');
+test('the games list links to the HTML demos on GitHub', () => {
+  const games = visit('/demos').container.querySelector('.game-list');
   expect(games).toHaveTextContent('Worm Arcade');
   expect(games).toHaveTextContent('JavaStroids');
   expect(within(games).getByText('More HTML demos on GitHub')).toHaveAttribute(
     'href',
     'https://github.com/stevecodeguy/html-games-arcade',
   );
-});
-
-test('Vulcan is gone and its old address goes to the project list', () => {
-  const screen = visit('/project/vulcan');
-  expect(window.location.pathname).toBe('/projects');
-  expect(screen.queryByText(/vulcan/i)).not.toBeInTheDocument();
 });

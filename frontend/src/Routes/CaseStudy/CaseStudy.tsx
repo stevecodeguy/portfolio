@@ -12,7 +12,7 @@ export default function CaseStudy() {
 
       <section className='section'>
         <div className='container'>
-          <h2>The decisions behind it</h2>
+          <h2>How it works</h2>
           <div className='case-study'>
             {site.caseStudy.map((part) => (
               <article key={part.heading}>
@@ -45,12 +45,7 @@ export default function CaseStudy() {
         </div>
       </section>
 
-      <NextStep
-        title='How I check AI-written code'
-        text='Real problems found in this project, how they were found, and what changed.'
-        to='/ai-review'
-        label='See the AI review'
-      />
+      <NextStep title='How I check AI code' to='/ai-review' label='See the AI review' />
     </>
   );
 }

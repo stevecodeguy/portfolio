@@ -22,19 +22,19 @@ const groups = [
   },
   {
     title: 'Quality & security',
-    items: ['Automated tests (Go, Vitest)', 'Full trial run before every deploy', 'Code review', 'Signed webhooks (HMAC)', 'OAuth 2.0 sign-in with PKCE', 'JWT sessions', 'Secrets kept out of git'],
+    items: ['Automated tests (Go, Vitest)', 'Full app test before every deploy', 'Code review', 'Signed webhooks (HMAC)', 'OAuth 2.0 sign-in with PKCE', 'JWT sessions', 'Secrets kept out of git'],
   },
   {
     title: 'Ways of working',
-    items: ['AI coding assistants (Claude Code)', 'Git & GitHub pull requests', 'Plain-language documentation', 'Small, frequent releases'],
+    items: ['AI coding assistants (Claude Code)', 'Git & GitHub pull requests', 'Plain-language docs'],
   },
 ];
 
 export default function Skills() {
   return (
     <>
-      <PageHeader label='skills' title='Tools I use'>
-        The languages, tools and habits behind my projects.
+      <PageHeader label='tools' title='Skills'>
+        What I work with.
       </PageHeader>
 
       <section className='section'>
@@ -51,12 +51,7 @@ export default function Skills() {
         </div>
       </section>
 
-      <NextStep
-        title='See them in use'
-        text='A website checker, a PostgreSQL equipment board, and a GitHub sign-in, all running live.'
-        to='/demos'
-        label='Try the demos'
-      />
+      <NextStep title='Try the demos' to='/demos' label='Go to demos' />
     </>
   );
 }

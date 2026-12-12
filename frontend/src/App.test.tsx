@@ -38,7 +38,7 @@ function mainMenu(screen: RenderResult) {
 
 test('home page shows the introduction', () => {
   const screen = visit('/');
-  expect(pageHeading(screen)).toHaveTextContent(/practical software/i);
+  expect(pageHeading(screen)).toHaveTextContent('I build and run web apps.');
 });
 
 test('opening /contact directly shows the contact page', () => {
@@ -55,7 +55,7 @@ test('clicking "Contact" in the menu goes to the contact page', () => {
 
 test('the Demos page has the equipment board, the checker, the sign-in demo and the games', () => {
   const screen = visit('/demos');
-  expect(pageHeading(screen)).toHaveTextContent('Don’t take my word for it');
+  expect(pageHeading(screen)).toHaveTextContent('Demos');
   const { container } = screen;
   expect(within(find(container, '#equipment')).getByLabelText('Check out as')).toBeInTheDocument();
   expect(within(find(container, '#checks')).getByLabelText('Website to check')).toBeInTheDocument();
@@ -102,13 +102,13 @@ test('a shared /checks?url= link keeps its website', () => {
   expect(scrolledTo).toEqual(['checks']);
 });
 
-test('the AI review page shows real problems, each with a link to the proof', () => {
+test('the AI review page shows real bugs, each with a link to the proof', () => {
   const screen = visit('/ai-review');
-  expect(pageHeading(screen)).toHaveTextContent('How I check AI-written code');
-  const findings = screen.container.querySelectorAll('.finding');
-  expect(findings.length).toBeGreaterThanOrEqual(5);
-  findings.forEach((f) => {
-    expect(f.querySelector('a[href^="https://github.com/stevecodeguy/portfolio/"]')).not.toBeNull();
+  expect(pageHeading(screen)).toHaveTextContent('How I check AI code');
+  const bugs = screen.container.querySelectorAll('.bug');
+  expect(bugs.length).toBeGreaterThanOrEqual(5);
+  bugs.forEach((b) => {
+    expect(b.querySelector('a[href^="https://github.com/stevecodeguy/portfolio/"]')).not.toBeNull();
   });
 });
 
@@ -156,7 +156,7 @@ test('no page is a dead end: each one offers a next page and a way to get in tou
 test('old /tools address goes to the skills page', () => {
   const screen = visit('/tools');
   expect(window.location.pathname).toBe('/skills');
-  expect(pageHeading(screen)).toHaveTextContent('Tools I use');
+  expect(pageHeading(screen)).toHaveTextContent('Skills');
 });
 
 test('unknown address shows the not-found page', () => {
@@ -166,7 +166,7 @@ test('unknown address shows the not-found page', () => {
 
 test('home page shows what I can do, each with links to real code', () => {
   const screen = visit('/');
-  expect(screen.getByText('What I can do for your team')).toBeInTheDocument();
+  expect(screen.getByText('What I can do')).toBeInTheDocument();
   const proofLinks = screen.container.querySelectorAll('.capability-proof a');
   expect(proofLinks.length).toBeGreaterThanOrEqual(6);
 });

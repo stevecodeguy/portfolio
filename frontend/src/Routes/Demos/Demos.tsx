@@ -33,9 +33,8 @@ export default function Demos() {
 
   return (
     <>
-      <PageHeader label='demos' title='Don’t take my word for it'>
-        Three demos you can try right now, and a few games. Each links to the
-        code behind it.
+      <PageHeader label='try it' title='Demos'>
+        Three demos and a few games.
       </PageHeader>
 
       <DemoBar />
@@ -45,16 +44,14 @@ export default function Demos() {
           <span className='label'>demo 1 of 3</span>
           <h2>Check any website</h2>
           <p className='lead'>
-            Type a website and my Go server checks it right now: HTTPS, its
-            certificate, and the security settings browsers rely on. Checking
-            stevecodeguy.com also tests this site’s own back end from your browser.
+            Type in a website. My Go server checks its HTTPS, certificate and
+            security settings. If you check stevecodeguy.com, it tests this
+            site’s back end too.
           </p>
           <LiveChecks />
           <p className='check-note'>
-            The checker only reads public pages, the same way a browser does. It
-            never contacts private addresses, and it is limited to a few checks
-            per visitor. The back-end checks are harmless too: the refused
-            requests are turned away before anything is saved.
+            It only reads public pages. There’s a limit on how many checks you
+            can run.
           </p>
           <NextDemo to='/demos#equipment' title='Paving equipment check-out' />
         </div>
@@ -65,15 +62,13 @@ export default function Demos() {
           <span className='label'>demo 2 of 3</span>
           <h2>Paving equipment check-out</h2>
           <p className='lead'>
-            A small check-out board for a made-up paving yard. Check something
-            out or bring it back, and the SQL that PostgreSQL ran appears below
-            the list.
+            Check equipment out or return it. The SQL that ran shows below the
+            list.
           </p>
           <EquipmentDemo onLoaded={jumpAgain} />
           <p className='check-note'>
-            All equipment and crews are made up. Everyone visiting shares the
-            same list, and it goes back to the start every hour. If two people
-            check out the same machine at once, the database lets only one have it.
+            The equipment and crews are made up. Everyone shares the same list,
+            and it resets every hour.
           </p>
           <NextDemo to='/demos#oauth' title='Sign in with GitHub' />
         </div>
@@ -84,8 +79,7 @@ export default function Demos() {
           <span className='label'>demo 3 of 3</span>
           <h2>Sign in with GitHub</h2>
           <p className='lead'>
-            A working OAuth 2.0 sign-in with a signed session token (JWT). Sign
-            in, see what your token says, and read each step in plain words.
+            Sign in and see what’s in your session token.
           </p>
           <Link to='/sign-in' className='btn btn--solid'>Try the sign-in</Link>
         </div>
@@ -93,19 +87,14 @@ export default function Demos() {
 
       <section className='section' id='games'>
         <div className='container'>
-          <span className='label'>games</span>
-          <h2>Just for fun</h2>
-          <p className='lead'>Small browser games I build to try out ideas.</p>
+          <span className='label'>just for fun</span>
+          <h2>Games</h2>
+          <p className='lead'>Small browser games I made.</p>
           <GameList />
         </div>
       </section>
 
-      <NextStep
-        title='How this site is built'
-        text='What I built, what I chose to buy instead, how it ships, and how it’s kept safe.'
-        to='/case-study'
-        label='Read the case study'
-      />
+      <NextStep title='How this site is built' to='/case-study' label='Read the case study' />
     </>
   );
 }

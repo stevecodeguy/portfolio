@@ -8,7 +8,7 @@ export default function Resume() {
   return (
     <>
       <PageHeader label='experience' title='Résumé'>
-        Full-stack software developer in Chilliwack, BC. Two pages, PDF.
+        Full-stack developer in Chilliwack, BC.
         <div className='btn-row'>
           <a href={FILE} download='Steve-Gilkes-Resume.pdf' className='btn btn--solid'>Download PDF</a>
           <a href={FILE} target='_blank' rel='noreferrer' className='btn btn--ghost'>Open in a new tab</a>
@@ -23,12 +23,7 @@ export default function Resume() {
         </div>
       </section>
 
-      <NextStep
-        title='See the work behind it'
-        text='A website checker, a PostgreSQL equipment board, and a GitHub sign-in, all running live.'
-        to='/demos'
-        label='Try the demos'
-      />
+      <NextStep title='Try the demos' to='/demos' label='Go to demos' />
     </>
   );
 }

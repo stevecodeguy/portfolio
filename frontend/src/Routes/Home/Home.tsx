@@ -16,28 +16,27 @@ const pipeline: [step: string, meaning: string][] = [
   ['verify', 'live site on new version'],
 ];
 
-// The three demos, right under the introduction: trying something says more
-// than reading about it.
+// The three demos, right under the introduction.
 const demos = [
   {
     to: '/demos#checks',
     tag: 'Go',
     title: 'Check any website',
-    text: 'Type an address and my server tests its HTTPS, certificate and security settings.',
+    text: 'Type in a website. My server checks its HTTPS, certificate and security settings.',
     action: 'Check a site',
   },
   {
     to: '/demos#equipment',
     tag: 'PostgreSQL',
-    title: 'Check out a paver',
-    text: 'An equipment board for a made-up paving yard. Every click shows the SQL it ran.',
-    action: 'Open the board',
+    title: 'Postgres Example',
+    text: 'Check paving equipment in and out, and see the SQL that runs.',
+    action: 'Open the list',
   },
   {
     to: '/sign-in',
     tag: 'OAuth 2.0 + JWT',
     title: 'Sign in with GitHub',
-    text: 'Sign in, see what your session token says, and read each step in plain words.',
+    text: 'Sign in and see what’s in your session token.',
     action: 'Try the sign-in',
   },
 ];
@@ -54,13 +53,13 @@ export default function Home() {
           <div className='fade-up'>
             <span className='label'>software developer</span>
             <h1>
-              Practical software, <span className='accent'>built to last.</span>
+              I build and run <span className='accent'>web apps.</span>
             </h1>
             <p className='lead'>
-              I build custom web apps and the systems behind them: Docker,
-              databases, and GitHub pipelines that test, secure and ship every
-              change. I use AI coding tools to move fast, and nothing ships
-              until it’s been tested and I’ve approved it.
+              Full-stack developer in Chilliwack, BC. I work with Next.js,
+              React, Node.js, PostgreSQL, Docker and GitHub Actions. I use AI to
+              help write code, and nothing goes live until it’s tested and I
+              approve it.
             </p>
             <div className='btn-row'>
               <Link to='/demos' className='btn btn--solid'>Try the demos</Link>
@@ -90,8 +89,8 @@ export default function Home() {
 
       <section className='section'>
         <div className='container'>
-          <span className='label'>try it</span>
-          <h2>See it working</h2>
+          <span className='label'>demos</span>
+          <h2>Try the demos</h2>
           <div className='demo-cards'>
             {demos.map((d) => (
               <Link key={d.to} to={d.to} className='demo-card'>
@@ -107,11 +106,8 @@ export default function Home() {
 
       <section className='section section--soft'>
         <div className='container'>
-          <span className='label'>what i bring</span>
-          <h2>What I can do for your team</h2>
-          <p className='lead'>
-            Each point links to something real you can open, not just a claim.
-          </p>
+          <span className='label'>skills</span>
+          <h2>What I can do</h2>
           <Capabilities />
         </div>
       </section>
@@ -140,8 +136,8 @@ export default function Home() {
           <div className='cta'>
             <div>
               <span className='label'>contact</span>
-              <h2>Let’s build something useful</h2>
-              <p className='lead'>Have a tool your team needs? I’d like to hear about it.</p>
+              <h2>Get in touch</h2>
+              <p className='lead'>Email is the best way to reach me.</p>
             </div>
             <div className='cta-actions'>
               <div className='btn-row'>

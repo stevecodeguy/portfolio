@@ -53,16 +53,27 @@ test('clicking "Contact" in the menu goes to the contact page', () => {
   expect(pageHeading(screen)).toHaveTextContent('Get in touch');
 });
 
-test('the Demos page has the equipment board, the checker, the sign-in demo, the case study and the games', () => {
+test('the Demos page has the equipment board, the checker, the sign-in demo and the games', () => {
   const screen = visit('/demos');
   expect(pageHeading(screen)).toHaveTextContent('Don’t take my word for it');
   const { container } = screen;
   expect(within(find(container, '#equipment')).getByLabelText('Check out as')).toBeInTheDocument();
   expect(within(find(container, '#checks')).getByLabelText('Website to check')).toBeInTheDocument();
   expect(within(find(container, '#oauth')).getByText('Try the sign-in')).toHaveAttribute('href', '/sign-in');
-  expect(container.querySelector('#site')).toHaveTextContent('stevecodeguy.com');
-  expect(container.querySelector('#site')).toHaveTextContent('How it was built');
   expect(container.querySelector('#games')).toBeInTheDocument();
+});
+
+test('a bar that stays on screen names every demo and leads to each one', () => {
+  const { container } = visit('/demos#equipment');
+  const links = within(find(container, '#demo-bar')).getAllByRole('link');
+  expect(links.map((a) => a.textContent)).toEqual(['Website check', 'Equipment', 'Sign-in', 'Games']);
+  // The bar lists the demos in the same order as the page does.
+  const onPage = [...container.querySelectorAll('section[id]')].map((s) => s.id).filter((id) => id !== 'queries');
+  expect(links.map((a) => a.getAttribute('href')?.split('#')[1])).toEqual(onPage);
+  links.forEach((a) => {
+    const id = a.getAttribute('href')?.split('#')[1];
+    expect(container.querySelector(`section#${id}`)).not.toBeNull();
+  });
 });
 
 test('no two parts of the Demos page share an id, so links jump to the right one', () => {
@@ -70,9 +81,9 @@ test('no two parts of the Demos page share an id, so links jump to the right one
   expect(new Set(ids).size).toBe(ids.length);
 });
 
-test('the menu shows Demos and AI review, and no longer Projects or Live checks', () => {
+test('the menu shows the main pages, and no longer Projects or Live checks', () => {
   const links = within(mainMenu(visit('/'))).getAllByRole('link').map((a) => a.textContent);
-  expect(links).toEqual(['Demos', 'AI review', 'Skills', 'Contact']);
+  expect(links).toEqual(['Demos', 'Case study', 'AI review', 'Skills', 'Résumé', 'Contact']);
 });
 
 test('old addresses go to the Demos page', () => {
@@ -108,10 +119,38 @@ test('a link to a lower section still lands there after the equipment list loads
   await waitFor(() => expect(scrolledTo).toEqual(['games', 'games']));
 });
 
-test('the old case study address jumps to that section', () => {
-  visit('/project/stevecodeguy');
-  expect(window.location.pathname + window.location.hash).toBe('/demos#site');
-  expect(scrolledTo).toEqual(['site']);
+test('old links to the case study go to its own page', () => {
+  ['/project/stevecodeguy', '/demos#site'].forEach((old) => {
+    const screen = visit(old);
+    expect(window.location.pathname + window.location.hash).toBe('/case-study');
+    expect(pageHeading(screen)).toHaveTextContent('How this site is built');
+    screen.unmount();
+  });
+});
+
+test('the home page leads to each demo', () => {
+  const cards = [...visit('/').container.querySelectorAll('.demo-card')];
+  expect(cards.map((a) => a.getAttribute('href'))).toEqual(['/demos#checks', '/demos#equipment', '/sign-in']);
+});
+
+test('the résumé can be read on the page and downloaded', () => {
+  const screen = visit('/resume');
+  expect(pageHeading(screen)).toHaveTextContent('Résumé');
+  expect(screen.getByTitle('Steve Gilkes’s résumé')).toHaveAttribute('src', '/resume.pdf');
+  const download = screen.getByText('Download PDF');
+  expect(download).toHaveAttribute('href', '/resume.pdf');
+  expect(download).toHaveAttribute('download', 'Steve-Gilkes-Resume.pdf');
+});
+
+test('no page is a dead end: each one offers a next page and a way to get in touch', () => {
+  ['/demos', '/case-study', '/ai-review', '/skills', '/resume', '/sign-in'].forEach((path) => {
+    const screen = visit(path);
+    const links = within(find(screen.container, '.next-step')).getAllByRole('link').map((a) => a.getAttribute('href'));
+    expect(links).toHaveLength(2);
+    expect(links[0]).not.toBe(path);
+    expect(links[1]).toBe('/contact');
+    screen.unmount();
+  });
 });
 
 test('old /tools address goes to the skills page', () => {

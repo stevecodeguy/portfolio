@@ -55,6 +55,7 @@
   --ink: #1d1f22;         /* body text on white */
   --muted: #4b5563;       /* secondary text on white */
   --line: #e5e7eb;        /* thin lines on white */
+  --line-strong: #8a919c; /* edges of things you can click */
   --soft: #f7f5f0;        /* warm off-white section background */
   --paper: #ffffff;
 
@@ -64,6 +65,7 @@
 
   --radius: 12px;
   --header-height: 68px;
+  --demo-bar-height: 56px; /* the bar on the Demos page */
   --page-width: 1160px;
 }
 
@@ -108,6 +110,7 @@ h3 {
   letter-spacing: -0.02em;
   line-height: 1.1;
   margin: 0 0 0.5em;
+  text-wrap: balance; /* no single word left alone on the last line */
 }
 
 h1 {
@@ -222,7 +225,7 @@ a {
 .btn--ghost {
   background: transparent;
   color: inherit;
-  border-color: var(--line);
+  border-color: var(--line-strong);
 }
 
 .section--dark .btn--ghost {
@@ -254,6 +257,24 @@ a {
 .text-link:hover,
 .text-link:focus-visible {
   color: var(--gold-ink);
+}
+
+/* On a phone, every link and button is about 44 pixels tall, the size of a
+   fingertip. Smaller ones are easy to miss. */
+@media (max-width: 720px) {
+  .text-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
+/* A phone held sideways has little height, so the bars get slimmer. */
+@media (max-height: 500px) {
+  :root {
+    --header-height: 54px;
+    --demo-bar-height: 46px;
+  }
 }
 
 /* Visible keyboard focus everywhere. */

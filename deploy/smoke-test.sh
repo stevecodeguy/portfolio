@@ -80,7 +80,15 @@ for h in Strict-Transport-Security X-Content-Type-Options X-Frame-Options Referr
   echo "$headers" | grep -qi "^$h:" || fail "missing header $h"
 done
 if echo "$headers" | grep -qi '^Server:'; then fail "Server header should be hidden"; fi
+echo "$headers" | grep -qi '^X-Frame-Options: DENY' || fail "other sites could frame the home page"
 echo "ok: security headers"
+
+# ---- Résumé: a real PDF, and the only file that may be shown in a frame ----
+resume="$(curl -fsS -D - -o /dev/null "$BASE/resume.pdf" | tr -d '\r')"
+echo "$resume" | grep -qi '^Content-Type: application/pdf' || fail "resume.pdf is missing"
+echo "$resume" | grep -qi '^X-Frame-Options: SAMEORIGIN' || fail "the résumé page can't show resume.pdf"
+[ "$(echo "$resume" | grep -ci '^Content-Security-Policy:')" = 1 ] || fail "resume.pdf needs exactly one security policy"
+echo "ok: résumé"
 
 # ---- The Go program, reached through Caddy ----
 # Check the reply text, not just the status code: the React fallback

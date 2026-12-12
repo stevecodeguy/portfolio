@@ -6,15 +6,17 @@ import Footer from './Components/Footer/Footer';
 import Home from './Routes/Home/Home';
 import Skills from './Routes/Skills/Skills';
 import Contact from './Routes/Contact/Contact';
+import CaseStudy from './Routes/CaseStudy/CaseStudy';
 import Demos from './Routes/Demos/Demos';
 import AiReview from './Routes/AiReview/AiReview';
+import Resume from './Routes/Resume/Resume';
 import SignIn from './Routes/SignIn/SignIn';
 import NotFound from './Routes/NotFound/NotFound';
 
 import './Routes/pages.css';
 
 // When the page changes, start at the top instead of keeping the old
-// scroll position. An address like /demos#site goes to that section.
+// scroll position. An address like /demos#games goes to that section.
 function ScrollToPlace() {
   const { pathname, hash, key } = useLocation();
   useEffect(() => {
@@ -43,8 +45,10 @@ export default function App() {
         <Routes>
           <Route path='/' element={<Home />} />
           <Route path='/demos' element={<Demos />} />
+          <Route path='/case-study' element={<CaseStudy />} />
           <Route path='/ai-review' element={<AiReview />} />
           <Route path='/skills' element={<Skills />} />
+          <Route path='/resume' element={<Resume />} />
           <Route path='/sign-in' element={<SignIn />} />
           <Route path='/contact' element={<Contact />} />
 
@@ -52,7 +56,7 @@ export default function App() {
           <Route path='/tools' element={<Navigate replace to='/skills' />} />
           <Route path='/work' element={<Navigate replace to='/demos' />} />
           <Route path='/projects' element={<Navigate replace to='/demos' />} />
-          <Route path='/project/stevecodeguy' element={<Navigate replace to='/demos#site' />} />
+          <Route path='/project/stevecodeguy' element={<Navigate replace to='/case-study' />} />
           <Route path='/project/*' element={<Navigate replace to='/demos' />} />
           <Route path='/checks' element={<OldChecksLink />} />
           <Route path='/blog/*' element={<Navigate replace to='/' />} />

@@ -1,11 +1,11 @@
-import { Link } from 'react-router';
+import { Link, Navigate, useLocation } from 'react-router';
 
-import { site } from '../../data/projects';
 import PageHeader from '../../Components/PageHeader/PageHeader';
+import DemoBar from '../../Components/DemoBar/DemoBar';
 import EquipmentDemo from '../../Components/EquipmentDemo/EquipmentDemo';
 import LiveChecks from '../../Components/LiveChecks/LiveChecks';
 import GameList from '../../Components/GameList/GameList';
-import TagList from '../../Components/TagList/TagList';
+import NextStep from '../../Components/NextStep/NextStep';
 
 // The equipment list appears a moment after the page opens and pushes the
 // sections below it down. If the address points at one of them, go there again.
@@ -14,44 +14,35 @@ function jumpAgain() {
   if (section) section.scrollIntoView();
 }
 
-// Each section has an id, so links like /demos#site open the page at that
+// At the end of a demo: a big link to the next one, further down the page.
+function NextDemo({ to, title }: { to: string; title: string }) {
+  return (
+    <Link to={to} className='next-demo'>
+      <span>Next demo</span>
+      <b>{title}</b>
+      <i aria-hidden='true'>↓</i>
+    </Link>
+  );
+}
+
+// Each section has an id, so links like /demos#checks open the page at that
 // section (see ScrollToPlace in App.tsx).
 export default function Demos() {
+  // The case study used to be a section here. Old links to it still work.
+  if (useLocation().hash === '#site') return <Navigate replace to='/case-study' />;
+
   return (
     <>
       <PageHeader label='demos' title='Don’t take my word for it'>
-        Things you can try right now, and how the site and server behind them
-        were built.
-        <nav className='jump-links' aria-label='On this page'>
-          <Link to='/demos#equipment'>Equipment database</Link>
-          <Link to='/demos#checks'>Check a website</Link>
-          <Link to='/demos#oauth'>Sign in with GitHub</Link>
-          <Link to='/demos#site'>How this site is built</Link>
-          <Link to='/demos#games'>Games</Link>
-        </nav>
+        Three demos you can try right now, and a few games. Each links to the
+        code behind it.
       </PageHeader>
 
-      <section className='section section--soft' id='equipment'>
-        <div className='container'>
-          <span className='label'>demo</span>
-          <h2>Paving equipment check-out</h2>
-          <p className='lead'>
-            A small check-out board for a made-up paving yard. Check something
-            out or bring it back, and the SQL that PostgreSQL ran appears below
-            the list.
-          </p>
-          <EquipmentDemo onLoaded={jumpAgain} />
-          <p className='check-note'>
-            All equipment and crews are made up. Everyone visiting shares the
-            same list, and it goes back to the start every hour. If two people
-            check out the same machine at once, the database lets only one have it.
-          </p>
-        </div>
-      </section>
+      <DemoBar />
 
-      <section className='section' id='checks'>
+      <section className='section section--soft' id='checks'>
         <div className='container'>
-          <span className='label'>demo</span>
+          <span className='label'>demo 1 of 3</span>
           <h2>Check any website</h2>
           <p className='lead'>
             Type a website and my Go server checks it right now: HTTPS, its
@@ -65,12 +56,32 @@ export default function Demos() {
             per visitor. The back-end checks are harmless too: the refused
             requests are turned away before anything is saved.
           </p>
+          <NextDemo to='/demos#equipment' title='Paving equipment check-out' />
+        </div>
+      </section>
+
+      <section className='section' id='equipment'>
+        <div className='container'>
+          <span className='label'>demo 2 of 3</span>
+          <h2>Paving equipment check-out</h2>
+          <p className='lead'>
+            A small check-out board for a made-up paving yard. Check something
+            out or bring it back, and the SQL that PostgreSQL ran appears below
+            the list.
+          </p>
+          <EquipmentDemo onLoaded={jumpAgain} />
+          <p className='check-note'>
+            All equipment and crews are made up. Everyone visiting shares the
+            same list, and it goes back to the start every hour. If two people
+            check out the same machine at once, the database lets only one have it.
+          </p>
+          <NextDemo to='/demos#oauth' title='Sign in with GitHub' />
         </div>
       </section>
 
       <section className='section section--soft' id='oauth'>
         <div className='container'>
-          <span className='label'>demo</span>
+          <span className='label'>demo 3 of 3</span>
           <h2>Sign in with GitHub</h2>
           <p className='lead'>
             A working OAuth 2.0 sign-in with a signed session token (JWT). Sign
@@ -80,40 +91,7 @@ export default function Demos() {
         </div>
       </section>
 
-      <section className='section' id='site'>
-        <div className='container'>
-          <span className='label'>case study</span>
-          <h2>{site.name}</h2>
-          <p className='lead'>{site.summary}</p>
-          <ul className='check-list'>
-            {site.highlights.map((h) => <li key={h}>{h}</li>)}
-          </ul>
-          <TagList tags={site.tags} />
-          <div className='btn-row'>
-            {site.links.map((link, i) => (
-              <a
-                key={link.url}
-                href={link.url}
-                className={i === 0 ? 'btn btn--solid' : 'btn btn--ghost'}
-              >
-                {link.label}
-              </a>
-            ))}
-          </div>
-
-          <h3 className='case-study-title'>How it was built</h3>
-          <div className='case-study'>
-            {site.caseStudy.map((part) => (
-              <article key={part.heading}>
-                <h4>{part.heading}</h4>
-                <p>{part.text}</p>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className='section section--soft' id='games'>
+      <section className='section' id='games'>
         <div className='container'>
           <span className='label'>games</span>
           <h2>Just for fun</h2>
@@ -121,6 +99,13 @@ export default function Demos() {
           <GameList />
         </div>
       </section>
+
+      <NextStep
+        title='How this site is built'
+        text='What I built, what I chose to buy instead, how it ships, and how it’s kept safe.'
+        to='/case-study'
+        label='Read the case study'
+      />
     </>
   );
 }

@@ -12,4 +12,12 @@ The React site for stevecodeguy.com, written in TypeScript and built with [Vite]
 
 `src/api.ts` describes every reply from the Go server. If you change a reply in `server/`, change it there too.
 
+## Updating the résumé
+
+The site shows `public/resume.pdf`. To replace it:
+
+1. Make a copy of the résumé and **delete the phone number** from the copy. This repository is public, and anything committed stays in its history.
+2. Export the copy as a PDF (in OnlyOffice: File, then Save as, then PDF).
+3. Save it over `public/resume.pdf`.
+
 The Dockerfile in the folder above runs the tests and the build for every deploy.

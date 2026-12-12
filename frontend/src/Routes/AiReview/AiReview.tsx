@@ -1,6 +1,5 @@
-import { Link } from 'react-router';
-
 import { steps, findings } from '../../data/aiReview';
+import NextStep from '../../Components/NextStep/NextStep';
 import PageHeader from '../../Components/PageHeader/PageHeader';
 
 export default function AiReview() {
@@ -56,11 +55,17 @@ export default function AiReview() {
             ))}
           </ol>
           <div className='btn-row'>
-            <Link to='/demos#checks' className='btn btn--solid'>Test the server yourself</Link>
             <a href='https://github.com/stevecodeguy/portfolio/pulls?q=is%3Apr+is%3Amerged+author%3Astevecodeguy' className='btn btn--ghost'>See the pull requests</a>
           </div>
         </div>
       </section>
+
+      <NextStep
+        title='Test the server yourself'
+        text='Send it forged signatures and fake sign-in tokens from your browser, and watch it refuse them.'
+        to='/demos#checks'
+        label='Run the checks'
+      />
     </>
   );
 }

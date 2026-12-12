@@ -6,9 +6,10 @@ import './Header.css';
 
 const links = [
   { to: '/demos', label: 'Demos' },
+  { to: '/case-study', label: 'Case study' },
   { to: '/ai-review', label: 'AI review' },
   { to: '/skills', label: 'Skills' },
-  { to: '/contact', label: 'Contact' },
+  { to: '/resume', label: 'Résumé' },
 ];
 
 export default function Header() {
@@ -54,6 +55,9 @@ export default function Header() {
               </NavLink>
             </li>
           ))}
+          <li>
+            <NavLink to='/contact' className='nav-contact'>Contact</NavLink>
+          </li>
         </ul>
       </nav>
     </header>

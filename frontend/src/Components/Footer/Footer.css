@@ -49,3 +49,21 @@
   font-size: 0.8rem;
   color: rgba(255, 255, 255, 0.5);
 }
+
+/* Taller links on a phone, so they are easy to tap. */
+@media (max-width: 720px) {
+  .footer-inner {
+    gap: 8px 32px;
+  }
+
+  .footer-links {
+    gap: 0 24px;
+  }
+
+  .footer-links a,
+  .footer-brand {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}

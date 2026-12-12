@@ -33,8 +33,8 @@ export default function Home() {
             <p className='lead'>
               I build custom web apps and the systems behind them: Docker,
               databases, and GitHub pipelines that test, secure and ship every
-              change. I use AI coding tools to move fast, and I review every
-              line they write.
+              change. I use AI coding tools to move fast, and nothing ships
+              until it’s been tested and I’ve approved it.
             </p>
             <div className='btn-row'>
               <Link to='/demos' className='btn btn--solid'>Try the demos</Link>

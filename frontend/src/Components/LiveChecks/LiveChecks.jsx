@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { useHistory, useLocation } from 'react-router-dom';
+import { useState } from 'react';
+import { useLocation, useNavigate } from 'react-router';
 
 import ownSiteChecks from '../../data/liveChecks';
 
@@ -59,7 +59,7 @@ async function runOwnChecks(checks, report) {
 }
 
 export default function LiveChecks({ checks = ownSiteChecks }) {
-  const history = useHistory();
+  const navigate = useNavigate();
   const location = useLocation();
   const fromAddress = new URLSearchParams(location.search).get('url');
 
@@ -79,10 +79,10 @@ export default function LiveChecks({ checks = ownSiteChecks }) {
     setOwn({});
 
     // Keep the site in the address bar, so a result can be shared.
-    history.replace({
+    navigate({
       search: target === DEFAULT_SITE ? '' : `?url=${encodeURIComponent(target)}`,
       hash: '#checks', // the page opens at the checker, not at the top
-    });
+    }, { replace: true });
 
     const scanning = scanSite(target).then(setScan);
     if (isThisSite(target)) {

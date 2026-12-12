@@ -1,13 +1,12 @@
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { render, fireEvent, wait } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+import { render, fireEvent, waitFor } from '@testing-library/react';
 
 import SignIn from './SignIn';
 
 // A pretend Go server. "user" is who is signed in (null for nobody).
 function fakeServer({ enabled = true, user = null } = {}) {
   let current = user;
-  return jest.fn(async (path, options = {}) => {
+  return vi.fn(async (path, options = {}) => {
     const reply = (status, json) => ({ status, json: async () => json });
     if (path === '/api/auth/status') return reply(200, { enabled });
     if (path === '/api/me') return current ? reply(200, current) : reply(401, { error: 'not signed in' });
@@ -76,9 +75,9 @@ test('errors from the server are explained in plain words', async () => {
 });
 
 test('no answer from the server does not break the page', async () => {
-  global.fetch = jest.fn(async () => {
+  global.fetch = vi.fn(async () => {
     throw new Error('offline');
   });
   const { findByText } = renderAt();
-  await wait(() => findByText(/didn’t answer/));
+  await waitFor(() => findByText(/didn’t answer/));
 });

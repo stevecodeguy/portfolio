@@ -1,5 +1,4 @@
-import React from 'react';
-import { render, fireEvent, wait, within } from '@testing-library/react';
+import { render, fireEvent, waitFor, within } from '@testing-library/react';
 import App from './App';
 
 // The pretend browser used by these tests can't scroll, so remember which
@@ -21,8 +20,7 @@ function visit(path) {
   return render(<App />);
 }
 
-// The installed testing library is too old to search by heading level or
-// by name, so these two helpers look the elements up directly.
+// Every page must have exactly one main heading.
 function pageHeading(screen) {
   const headings = screen.container.querySelectorAll('h1');
   expect(headings).toHaveLength(1);
@@ -102,7 +100,7 @@ test('a link to a lower section still lands there after the equipment list loads
   global.fetch = async () => ({ json: async () => ({ items: [], crews: [] }) });
   visit('/demos#games');
   expect(scrolledTo).toEqual(['games']);
-  await wait(() => expect(scrolledTo).toEqual(['games', 'games']));
+  await waitFor(() => expect(scrolledTo).toEqual(['games', 'games']));
 });
 
 test('the old case study address jumps to that section', () => {

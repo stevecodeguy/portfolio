@@ -7,10 +7,6 @@
 FROM node:22-alpine AS frontend
 WORKDIR /app
 
-# react-scripts 3.x (from 2020) uses an old hashing method that Node 17 and
-# newer turn off by default. This switch turns it back on for the build only.
-ENV NODE_OPTIONS=--openssl-legacy-provider
-
 # Copy the package lists first, so Docker can reuse the installed packages
 # when only the site's code changed.
 COPY frontend/package.json frontend/package-lock.json ./
@@ -18,14 +14,8 @@ RUN npm ci --no-audit --no-fund
 
 COPY frontend/ ./
 
-# Run the tests once (CI=true stops the test runner from waiting for
-# changes). If a test fails, the build stops here and nothing is deployed.
-RUN CI=true npm test
-
-# Put React's small start-up script in its own file instead of inside
-# index.html, so the Content-Security-Policy in deploy/Caddyfile can forbid
-# all inline scripts.
-ENV INLINE_RUNTIME_CHUNK=false
+# If a test fails, the build stops here and nothing is deployed.
+RUN npm test
 RUN npm run build
 
 # ---- Test and compile the Go backend ----

@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
 
 // Dark band at the top of each inner page, with a code-style label above the
 // title. Also sets the browser tab's title.

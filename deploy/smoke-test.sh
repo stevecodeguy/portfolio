@@ -64,6 +64,14 @@ done
 curl -fsS "$BASE/" | grep -q '<div id="root">' || fail "home page"
 curl -fsS -o /dev/null "$BASE/demos" || fail "React Router page"
 [ "$(curl -fsS "$BASE/version.txt")" = "$VERSION" ] || fail "version.txt"
+# The page's own script must load, and browsers may keep it for a year.
+script="$(curl -fsS "$BASE/" | grep -o '/static/[^"]*\.js' | head -n 1)"
+[ -n "$script" ] || fail "no script in the page"
+curl -fsS -D - -o /dev/null "$BASE$script" | grep -qi 'cache-control:.*immutable' || fail "script missing or not cached: $script"
+# The Content-Security-Policy would block both of these.
+if curl -fsS "$BASE/" | grep '<script' | grep -qv 'src='; then fail "inline script in the page"; fi
+style="$(curl -fsS "$BASE/" | grep -o '/static/[^"]*\.css' | head -n 1)"
+if curl -fsS "$BASE$style" | grep -q 'url(.\{0,1\}data:font'; then fail "font written into the styles"; fi
 echo "ok: React site"
 
 # ---- Security headers (the site's Demos page also checks these) ----

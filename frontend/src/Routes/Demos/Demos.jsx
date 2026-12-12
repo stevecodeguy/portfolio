@@ -1,5 +1,4 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 
 import { site } from '../../data/projects';
 import PageHeader from '../../Components/PageHeader/PageHeader';
@@ -16,7 +15,7 @@ function jumpAgain() {
 }
 
 // Each section has an id, so links like /demos#site open the page at that
-// section (see ScrollToPlace in App.js).
+// section (see ScrollToPlace in App.jsx).
 export default function Demos() {
   return (
     <>

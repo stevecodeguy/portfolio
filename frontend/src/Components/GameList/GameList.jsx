@@ -1,5 +1,3 @@
-import React from 'react';
-
 import { games, moreDemos } from '../../data/projects';
 
 // Short list of side-project games: one line each, plus a link to more

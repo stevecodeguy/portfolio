@@ -1,6 +1,5 @@
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { render, fireEvent, wait } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+import { render, fireEvent, waitFor } from '@testing-library/react';
 
 import LiveChecks, { siteName, isThisSite } from './LiveChecks';
 
@@ -18,7 +17,7 @@ const scanReply = {
 };
 
 function fakeServer(broken = {}) {
-  return jest.fn(async (path, options = {}) => {
+  return vi.fn(async (path, options = {}) => {
     const method = options.method || 'GET';
     const reply = (status, { json, text, headers = {} } = {}) => ({
       status,
@@ -97,7 +96,7 @@ test('checking stevecodeguy.com runs the website checks and every back-end check
   global.fetch = fakeServer();
   const { container, getByText } = renderChecks();
   fireEvent.click(getByText('Run checks'));
-  await wait(() => expect(getByText(/10 passed, 0 failed/)).toBeInTheDocument());
+  await waitFor(() => expect(getByText(/10 passed, 0 failed/)).toBeInTheDocument());
   expect(getByText(/1 passed, 1 failed · 120 ms/)).toBeInTheDocument();
   expect(badgeOf(container, 'hsts')).toBe('FAIL');
   expect(global.fetch).toHaveBeenCalledWith('/api/scan?url=stevecodeguy.com', { cache: 'no-store' });
@@ -108,7 +107,7 @@ test('another website gets only the website checks', async () => {
   const { container, getByText, getByLabelText } = renderChecks();
   setSite(getByLabelText, 'example.com');
   fireEvent.click(getByText('Run checks'));
-  await wait(() => expect(getByText(/1 passed, 1 failed/)).toBeInTheDocument());
+  await waitFor(() => expect(getByText(/1 passed, 1 failed/)).toBeInTheDocument());
   expect(container.querySelector('[data-check="up"]')).toBeNull();
   const paths = global.fetch.mock.calls.map(([path]) => path);
   expect(paths).toEqual(['/api/scan?url=example.com']);
@@ -119,14 +118,14 @@ test('a refused website shows the reason', async () => {
   const { getByText, getByLabelText } = renderChecks();
   setSite(getByLabelText, '10.0.0.1');
   fireEvent.click(getByText('Run checks'));
-  await wait(() => expect(getByText(/Not checked: that is a private or reserved address/)).toBeInTheDocument());
+  await waitFor(() => expect(getByText(/Not checked: that is a private or reserved address/)).toBeInTheDocument());
 });
 
 test('the forged-signature check really sends a 64-character signature', async () => {
   global.fetch = fakeServer();
   const { getByText } = renderChecks();
   fireEvent.click(getByText('Run checks'));
-  await wait(() => expect(getByText(/10 passed/)).toBeInTheDocument());
+  await waitFor(() => expect(getByText(/10 passed/)).toBeInTheDocument());
   const forged = global.fetch.mock.calls.find(
     ([, options]) => options && options.headers && options.headers['X-Webhook-Signature'],
   );
@@ -137,7 +136,7 @@ test('a webhook that lets anyone in fails both signature checks', async () => {
   global.fetch = fakeServer({ acceptsAnyone: true });
   const { container, getByText } = renderChecks();
   fireEvent.click(getByText('Run checks'));
-  await wait(() => expect(getByText(/8 passed, 2 failed/)).toBeInTheDocument());
+  await waitFor(() => expect(getByText(/8 passed, 2 failed/)).toBeInTheDocument());
   expect(badgeOf(container, 'unsigned')).toBe('FAIL');
   expect(badgeOf(container, 'forged')).toBe('FAIL');
 });
@@ -146,7 +145,7 @@ test('a server that trusts any session token fails both token checks', async () 
   global.fetch = fakeServer({ acceptsAnyToken: true });
   const { container, getByText } = renderChecks();
   fireEvent.click(getByText('Run checks'));
-  await wait(() => expect(getByText(/8 passed, 2 failed/)).toBeInTheDocument());
+  await waitFor(() => expect(getByText(/8 passed, 2 failed/)).toBeInTheDocument());
   expect(badgeOf(container, 'jwt-forged')).toBe('FAIL');
   expect(badgeOf(container, 'jwt-none')).toBe('FAIL');
   expect(badgeOf(container, 'me-anon')).toBe('PASS');
@@ -156,7 +155,7 @@ test('the made-up tokens claim to be admin and carry no real signature', async (
   global.fetch = fakeServer();
   const { getByText } = renderChecks();
   fireEvent.click(getByText('Run checks'));
-  await wait(() => expect(getByText(/10 passed/)).toBeInTheDocument());
+  await waitFor(() => expect(getByText(/10 passed/)).toBeInTheDocument());
   const tokens = global.fetch.mock.calls
     .map(([, options]) => options && options.headers && options.headers.Authorization)
     .filter(Boolean)
@@ -172,17 +171,17 @@ test('mismatched front-end and back-end versions are caught', async () => {
   global.fetch = fakeServer({ oldWeb: true });
   const { container, getByText } = renderChecks();
   fireEvent.click(getByText('Run checks'));
-  await wait(() => expect(getByText(/9 passed, 1 failed/)).toBeInTheDocument());
+  await waitFor(() => expect(getByText(/9 passed, 1 failed/)).toBeInTheDocument());
   expect(badgeOf(container, 'same-release')).toBe('FAIL');
 });
 
 test('no network shows failures instead of breaking the page', async () => {
-  global.fetch = jest.fn(async () => {
+  global.fetch = vi.fn(async () => {
     throw new Error('offline');
   });
   const { container, getByText } = renderChecks();
   fireEvent.click(getByText('Run checks'));
-  await wait(() => expect(getByText(/0 passed, 10 failed/)).toBeInTheDocument());
+  await waitFor(() => expect(getByText(/0 passed, 10 failed/)).toBeInTheDocument());
   expect(getByText(/could not reach the checker \(offline\)/)).toBeInTheDocument();
   expect(container.querySelector('[data-check="up"]')).toHaveTextContent('error: offline');
 });

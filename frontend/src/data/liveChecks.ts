@@ -68,7 +68,7 @@ const liveChecks: OwnCheck[] = [
   {
     id: 'up',
     title: 'The back end is running',
-    why: 'The Go server answers a health check, the same way monitoring tools would ask.',
+    why: 'The Go server answers a health check.',
     request: 'GET /api/health',
     expect: '200, status "ok"',
     code: `${repo}/server/main.go`,
@@ -84,7 +84,7 @@ const liveChecks: OwnCheck[] = [
   {
     id: 'same-release',
     title: 'Front end and back end are the same release',
-    why: 'Both halves are built from one commit and deployed together, so they never drift apart.',
+    why: 'Both are built from the same commit.',
     request: 'GET /version.txt and GET /api/health',
     expect: 'the same commit id',
     code: `${repo}/.github/workflows/deploy.yml`,
@@ -100,7 +100,7 @@ const liveChecks: OwnCheck[] = [
   {
     id: 'unsigned',
     title: 'Email webhook refuses unsigned requests',
-    why: 'Only the email service knows the secret key, so a request without a signature is turned away.',
+    why: 'Only the email service has the secret key.',
     request: 'POST /hooks/mail (no signature)',
     expect: '401 Unauthorized',
     code: `${repo}/server/mail.go`,
@@ -112,7 +112,7 @@ const liveChecks: OwnCheck[] = [
   {
     id: 'forged',
     title: 'Email webhook refuses a forged signature',
-    why: 'A made-up signature fails the HMAC check, so nobody can pretend to be the email service.',
+    why: 'A made-up signature doesn’t match, so it’s refused.',
     request: 'POST /hooks/mail (random signature)',
     expect: '401 Unauthorized',
     code: `${repo}/server/mail.go`,
@@ -128,7 +128,7 @@ const liveChecks: OwnCheck[] = [
   {
     id: 'method',
     title: 'Email webhook only accepts POST',
-    why: 'Anything else is refused before any of the webhook’s code runs.',
+    why: 'Other request types are refused.',
     request: 'GET /hooks/mail',
     expect: '405 Method Not Allowed',
     code: `${repo}/server/main.go`,
@@ -140,7 +140,7 @@ const liveChecks: OwnCheck[] = [
   {
     id: 'unknown-api',
     title: 'Unknown API addresses get a real 404',
-    why: 'API mistakes are reported as errors, not hidden behind the web page.',
+    why: 'A wrong API address gives an error.',
     request: 'GET /api/does-not-exist',
     expect: '404 Not Found',
     code: `${repo}/deploy/Caddyfile`,
@@ -152,7 +152,7 @@ const liveChecks: OwnCheck[] = [
   {
     id: 'pages',
     title: 'Every page address works directly',
-    why: 'Opening or refreshing a link like /demos loads the site instead of an error.',
+    why: 'You can open or refresh a link like /demos.',
     request: 'GET /demos',
     expect: '200, a web page',
     code: `${repo}/deploy/Caddyfile`,
@@ -168,7 +168,7 @@ const liveChecks: OwnCheck[] = [
   {
     id: 'me-anon',
     title: 'Signed-in pages need a sign-in',
-    why: 'Asking “who am I?” without a session token gets turned away, not a guess.',
+    why: 'You need a session token to use this.',
     request: 'GET /api/me (no cookie)',
     expect: '401 Unauthorized',
     code: `${repo}/server/auth.go`,
@@ -180,7 +180,7 @@ const liveChecks: OwnCheck[] = [
   {
     id: 'jwt-forged',
     title: 'A made-up session token is refused',
-    why: 'Anyone can write a token saying “I am admin”; only the server’s signature makes it real.',
+    why: 'Anyone can write a token that says “admin”. It won’t work without the server’s signature.',
     request: 'GET /api/me (Bearer token for “admin”, fake signature)',
     expect: '401 Unauthorized',
     code: `${repo}/server/auth.go`,
@@ -195,7 +195,7 @@ const liveChecks: OwnCheck[] = [
   {
     id: 'jwt-none',
     title: 'An unsigned token is refused',
-    why: 'A well-known JWT trick sets the signing method to “none”. The server only accepts its own method.',
+    why: 'Some servers accept tokens with no signature. This one doesn’t.',
     request: 'GET /api/me (Bearer token with "alg": "none")',
     expect: '401 Unauthorized',
     code: `${repo}/server/auth.go`,

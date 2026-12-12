@@ -20,17 +20,17 @@ const errors: Record<string, string> = {
 // The steps, shown on the page. Each matches a part of server/auth.go.
 const steps: [title: string, detail: string][] = [
   ['You click “Sign in with GitHub”.',
-    'The server makes two random secrets: a “state” and a PKCE verifier (PKCE: Proof Key for Code Exchange). It keeps them in a short-lived cookie and sends you to GitHub with the state and a hash of the verifier.'],
-  ['You say yes on github.com.',
-    'You type your password on GitHub, never here. This site only asks for your public profile.'],
+    'The server makes two random codes, called state and PKCE, and sends you to GitHub.'],
+  ['You approve it on GitHub.',
+    'You type your password on GitHub, not here. This site only sees your public profile.'],
   ['GitHub sends you back with a one-time code.',
-    'The server first checks the state matches your cookie. That stops another site from slipping you a sign-in it started (CSRF: cross-site request forgery).'],
+    'The server checks that the state code matches the one it made.'],
   ['The server swaps the code for a GitHub token.',
-    'It sends its secret app key and the PKCE verifier. Someone who steals the code on the way can’t use it without the verifier.'],
-  ['It asks GitHub who you are, then forgets the token.',
-    'Your GitHub profile isn’t saved, not in a database and not in a log.'],
+    'This needs the PKCE code too, so a stolen one-time code won’t work.'],
+  ['The server reads your profile, then drops the token.',
+    'Your profile isn’t saved on the server.'],
   ['You get a JWT session for one hour.',
-    'A JWT (JSON Web Token) is a small note saying who you are and until when, signed by the server. Change one letter and the signature no longer matches. It sits in a cookie your browser sends back, but page scripts can’t read it.'],
+    'It says who you are and is signed by the server. If someone changes it, it stops working.'],
 ];
 
 // What the page knows so far. "user" is null when nobody is signed in.
@@ -71,9 +71,8 @@ export default function SignIn() {
   return (
     <>
       <PageHeader label='oauth demo' title='Sign in with GitHub'>
-        A working OAuth 2.0 sign-in (the standard behind “Sign in with
-        Google/GitHub/Microsoft”) with a JWT session, written with Go’s
-        standard library and no sign-in packages.
+        OAuth 2.0 sign-in with a JWT session. I used Go’s standard library and
+        no sign-in packages.
       </PageHeader>
 
       <section className='section'>
@@ -93,14 +92,14 @@ export default function SignIn() {
                 {state.enabled ? (
                   <>
                     <p>
-                      Try it: GitHub will ask whether to share your public
-                      profile with this site. You can remove the permission
-                      later at github.com → Settings → Applications.
+                      GitHub will ask to share your public profile. You can
+                      remove access later in your GitHub settings, under
+                      Applications.
                     </p>
                     <a className='btn btn--solid' href='/auth/github/login'>Sign in with GitHub</a>
                   </>
                 ) : (
-                  <p>Sign-in isn’t switched on yet. The steps below show how it works.</p>
+                  <p>Sign-in isn’t switched on yet.</p>
                 )}
               </>
             )}
@@ -116,7 +115,7 @@ export default function SignIn() {
                     <p>Session ends at {new Date(user.exp * 1000).toLocaleTimeString()}.</p>
                   </div>
                 </div>
-                <p>This is what your session token says. The server checked its signature just now:</p>
+                <p>This is what’s in your session token:</p>
                 <pre className='sign-in-claims'>{JSON.stringify(user, null, 2)}</pre>
                 <button type='button' className='btn btn--ghost' onClick={signOut}>Sign out</button>
               </>
@@ -141,12 +140,7 @@ export default function SignIn() {
         </div>
       </section>
 
-      <NextStep
-        title='Try to fool it'
-        text='Send the server made-up session tokens from your browser, and watch it refuse them.'
-        to='/demos#checks'
-        label='Run the checks'
-      />
+      <NextStep title='Try a fake sign-in token' to='/demos#checks' label='Run the checks' />
     </>
   );
 }

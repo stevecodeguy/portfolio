@@ -139,7 +139,7 @@ export default function LiveChecks({ checks = ownSiteChecks }: { checks?: OwnChe
           </button>
         </div>
         <p className='site-form-hint'>
-          Any public website works. Try your own, or a big one like github.com.
+          Any public website works, like github.com.
         </p>
       </form>
 

@@ -7,7 +7,7 @@ export default function Contact() {
   return (
     <>
       <PageHeader label='contact' title='Get in touch'>
-        Email is the quickest way to reach me.
+        Email is the best way to reach me.
       </PageHeader>
 
       <section className='section'>

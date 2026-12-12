@@ -287,12 +287,8 @@
 }
 
 .next-step h2 {
-  font-size: clamp(1.4rem, 2.6vw, 1.9rem);
-}
-
-.next-step .lead {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: clamp(1.4rem, 2.6vw, 1.9rem);
 }
 
 .next-step .btn-row {
@@ -700,60 +696,30 @@
 
 /* ---- AI review page ---- */
 
-.findings {
+.bugs {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr));
   gap: 20px;
-  margin-top: 2.2rem;
+  margin-top: 1.6rem;
 }
 
-.finding {
+.bug {
   display: flex;
   flex-direction: column;
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  padding: 26px;
+  padding: 24px;
 }
 
-.finding h3 {
-  font-size: 1.3rem;
-  margin-bottom: 1rem;
+.bug p {
+  margin-bottom: 0.6rem;
 }
 
-.finding dl {
-  margin: 0;
-}
-
-.finding dt {
-  font-size: 0.88rem;
-  font-weight: 600;
-  color: var(--gold-ink);
-}
-
-.finding dd {
-  margin: 2px 0 1rem;
-  font-size: 0.98rem;
-}
-
-.finding-links {
+.bug .bug-links {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 18px;
+  gap: 0 18px;
   margin: auto 0 0;
-}
-
-.habits {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
-  gap: 28px 40px;
-  list-style: none;
-  margin: 2rem 0 0;
-  padding: 0;
-}
-
-.habits p {
-  margin: 0;
-  color: var(--muted);
 }
 
 /* ---- Résumé page ---- */

@@ -67,9 +67,9 @@ test('no two parts of the Demos page share an id, so links jump to the right one
   expect(new Set(ids).size).toBe(ids.length);
 });
 
-test('the menu shows Demos, and no longer Projects or Live checks', () => {
+test('the menu shows Demos and AI review, and no longer Projects or Live checks', () => {
   const links = within(mainMenu(visit('/'))).getAllByRole('link').map((a) => a.textContent);
-  expect(links).toEqual(['Demos', 'Skills', 'Contact']);
+  expect(links).toEqual(['Demos', 'AI review', 'Skills', 'Contact']);
 });
 
 test('old addresses go to the Demos page', () => {
@@ -86,6 +86,16 @@ test('a shared /checks?url= link keeps its website', () => {
   expect(window.location.pathname).toBe('/demos');
   expect(screen.getByLabelText('Website to check').value).toBe('github.com');
   expect(scrolledTo).toEqual(['checks']);
+});
+
+test('the AI review page shows real problems, each with a link to the proof', () => {
+  const screen = visit('/ai-review');
+  expect(pageHeading(screen)).toHaveTextContent('How I check AI-written code');
+  const findings = screen.container.querySelectorAll('.finding');
+  expect(findings.length).toBeGreaterThanOrEqual(5);
+  findings.forEach((f) => {
+    expect(f.querySelector('a[href^="https://github.com/stevecodeguy/portfolio/"]')).not.toBeNull();
+  });
 });
 
 test('a link to a lower section still lands there after the equipment list loads', async () => {

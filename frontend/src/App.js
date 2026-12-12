@@ -13,6 +13,7 @@ import Home from './Routes/Home/Home';
 import Skills from './Routes/Skills/Skills';
 import Contact from './Routes/Contact/Contact';
 import Demos from './Routes/Demos/Demos';
+import AiReview from './Routes/AiReview/AiReview';
 import SignIn from './Routes/SignIn/SignIn';
 import NotFound from './Routes/NotFound/NotFound';
 
@@ -42,6 +43,7 @@ export default function App() {
         <Switch>
           <Route exact path='/' component={Home} />
           <Route path='/demos' component={Demos} />
+          <Route path='/ai-review' component={AiReview} />
           <Route path='/skills' component={Skills} />
           <Route path='/sign-in' component={SignIn} />
           <Route path='/contact' component={Contact} />

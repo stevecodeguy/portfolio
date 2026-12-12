@@ -40,6 +40,7 @@ const capabilities = [
     text:
       'I build with AI coding assistants to move fast, and I treat their output like any pull request: read it, test it, question it. Reviews on this site caught real bugs, like a repeat email overwriting the first one.',
     proof: [
+      { label: 'How I check it, with real bugs', url: '/ai-review' },
       { label: 'Example pull request', url: `${repo}/pull/15` },
     ],
   },

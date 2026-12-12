@@ -6,6 +6,7 @@ import './Header.css';
 
 const links = [
   { to: '/demos', label: 'Demos' },
+  { to: '/ai-review', label: 'AI review' },
   { to: '/skills', label: 'Skills' },
   { to: '/contact', label: 'Contact' },
 ];

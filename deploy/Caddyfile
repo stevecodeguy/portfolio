@@ -22,21 +22,31 @@
 		Strict-Transport-Security "max-age=31536000"
 		# Browsers must not guess a file's type (stops some script tricks).
 		X-Content-Type-Options "nosniff"
-		# Other sites may not show this site inside a frame (stops click-jacking).
-		X-Frame-Options "DENY"
 		# When following a link to another site, only send this site's name.
 		Referrer-Policy "strict-origin-when-cross-origin"
-		# Content-Security-Policy: the page may only load scripts, styles,
-		# fonts and data from this site itself. An injected <script> or a
-		# script from another site would be blocked by the browser.
-		# (Images may also be small inline "data:" pictures, and GitHub
-		# profile pictures for the sign-in demo.)
-		Content-Security-Policy "default-src 'self'; img-src 'self' data: https://avatars.githubusercontent.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 		# This site never needs the camera, microphone or location.
 		Permissions-Policy "camera=(), microphone=(), geolocation=()"
 		# Do not advertise which web server software this is.
 		-Server
 	}
+
+	# ---- Who may show this site in a frame, and what a page may load ----
+	# Everything except the résumé file gets the strict rules.
+	@page not path /resume.pdf
+	# Other sites may not show this site inside a frame (stops click-jacking).
+	header @page X-Frame-Options "DENY"
+	# Content-Security-Policy: the page may only load scripts, styles,
+	# fonts and data from this site itself. An injected <script> or a
+	# script from another site would be blocked by the browser.
+	# (Images may also be small inline "data:" pictures, and GitHub
+	# profile pictures for the sign-in demo.)
+	header @page Content-Security-Policy "default-src 'self'; img-src 'self' data: https://avatars.githubusercontent.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+
+	# The résumé is the only file that may be shown in a frame, and only by
+	# this site's own résumé page. It may not load anything itself.
+	@resume path /resume.pdf
+	header @resume X-Frame-Options "SAMEORIGIN"
+	header @resume Content-Security-Policy "default-src 'none'; frame-ancestors 'self'"
 
 	# ---- Backend: these paths go to the Go program ----
 	# "server" is the Go container's name on Docker's private network.

@@ -1,5 +1,5 @@
-// What the Demos page shows besides the interactive demos: this site's own
-// case study, and the list of games.
+// This site's own case study (its own page, with a short version on the home
+// page), and the list of games on the Demos page.
 
 import type { Link } from './links';
 
@@ -8,7 +8,8 @@ const repo = 'https://github.com/stevecodeguy/portfolio';
 type Site = {
   name: string;
   summary: string;
-  highlights: string[];
+  highlights: string[]; // the main points, also shown on the home page
+  moreHighlights: string[]; // the rest, only on the case study page
   caseStudy: { heading: string; text: string }[];
   tags: string[];
   links: Link[];
@@ -21,13 +22,15 @@ export const site: Site = {
   highlights: [
     'GitHub Actions pipeline: tests, Docker images, trial run, deploy, live version check',
     'Go webhook that receives email, checks its signature, and saves attachments safely',
+    'Server hardening: SSH keys only, firewall, Go server runs as a non-root user, secrets kept out of git',
+  ],
+  moreHighlights: [
     'Equipment check-out demo on PostgreSQL, showing the SQL behind every click',
     'Sign in with GitHub: OAuth 2.0 with PKCE and a signed JWT session, standard library only',
     'Demos page that checks this site, or any website, from your browser',
-    'Server hardening: SSH keys only, firewall, Go server runs as a non-root user, secrets kept out of git',
     'Built with an AI coding assistant; every change reviewed and covered by tests',
   ],
-  // Longer write-up, shown under the summary.
+  // Longer write-up. AI-written code has its own page: see data/aiReview.ts.
   caseStudy: [
     {
       heading: 'The goal',
@@ -48,11 +51,6 @@ export const site: Site = {
       heading: 'Security choices',
       text:
         'The webhook only accepts requests signed with a shared secret (HMAC). Attachment names from strangers are cleaned so they cannot escape their folder. No single address can tie up the webhook by holding uploads open. The Go server runs as a non-root user in a nearly empty image. The deploy key can only run one script, which can switch to a published version but refuses any change to the server’s Docker setup.',
-    },
-    {
-      heading: 'Reviewing AI-written code',
-      text:
-        'Review of the attachment feature caught three real problems before release: a repeated email overwrote the first copy, one bad attachment dropped all the others, and there was no limit on how many large emails could be handled at once. Each got a fix and a test.',
     },
   ],
   tags: ['Go', 'PostgreSQL', 'Docker', 'GitHub Actions', 'Linux', 'Caddy', 'React', 'TypeScript'],

@@ -1,3 +1,4 @@
+import NextStep from '../../Components/NextStep/NextStep';
 import PageHeader from '../../Components/PageHeader/PageHeader';
 import TagList from '../../Components/TagList/TagList';
 
@@ -49,6 +50,13 @@ export default function Skills() {
           ))}
         </div>
       </section>
+
+      <NextStep
+        title='See them in use'
+        text='A website checker, a PostgreSQL equipment board, and a GitHub sign-in, all running live.'
+        to='/demos'
+        label='Try the demos'
+      />
     </>
   );
 }

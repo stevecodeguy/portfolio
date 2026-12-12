@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 
 import type { AuthStatus, Session } from '../../api';
+import NextStep from '../../Components/NextStep/NextStep';
 import PageHeader from '../../Components/PageHeader/PageHeader';
 
 const AUTH_CODE = 'https://github.com/stevecodeguy/portfolio/blob/master/server/auth.go';
@@ -134,11 +135,18 @@ export default function SignIn() {
             </ol>
             <p className='btn-row'>
               <a className='text-link' href={AUTH_CODE}>Read the code</a>
-              <Link className='text-link' to='/demos#checks'>Try to fool it with fake tokens</Link>
+              <Link className='text-link' to='/demos'>Back to all demos</Link>
             </p>
           </div>
         </div>
       </section>
+
+      <NextStep
+        title='Try to fool it'
+        text='Send the server made-up session tokens from your browser, and watch it refuse them.'
+        to='/demos#checks'
+        label='Run the checks'
+      />
     </>
   );
 }

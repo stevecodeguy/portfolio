@@ -51,6 +51,21 @@
   color: var(--gold);
 }
 
+/* Contact stands out from the other links. */
+.site-nav .nav-contact {
+  padding: 8px 14px;
+  border: 1px solid var(--gold);
+  border-radius: 8px;
+  color: var(--gold);
+}
+
+.site-nav .nav-contact:hover,
+.site-nav .nav-contact:focus-visible,
+.site-nav .nav-contact.active {
+  background: var(--gold);
+  color: var(--black);
+}
+
 /* Button that opens the menu on phones. Hidden on wide screens. */
 .menu-toggle {
   display: none;
@@ -115,6 +130,10 @@
 }
 
 @media (max-width: 720px) {
+  .brand {
+    min-height: 44px;
+  }
+
   .menu-toggle {
     display: block;
   }
@@ -143,5 +162,11 @@
   .site-nav a {
     display: block;
     padding: 12px 0;
+  }
+
+  .site-nav .nav-contact {
+    margin-top: 8px;
+    padding: 12px 14px;
+    text-align: center;
   }
 }

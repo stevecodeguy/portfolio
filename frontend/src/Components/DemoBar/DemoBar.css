@@ -1,0 +1,64 @@
+/* Stays just under the site header while the Demos page scrolls. */
+.demo-bar {
+  position: sticky;
+  top: var(--header-height);
+  z-index: 50;
+  background: var(--charcoal);
+  border-bottom: 1px solid var(--line-dark);
+  color: var(--paper);
+}
+
+.demo-bar-inner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--demo-bar-height);
+}
+
+.demo-bar-title {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  color: var(--gold);
+  margin-right: 10px;
+}
+
+.demo-bar a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: calc(var(--demo-bar-height) - 10px);
+  padding: 0 16px;
+  border-radius: 8px;
+  color: rgba(255, 255, 255, 0.85);
+  font-weight: 600;
+  font-size: 0.92rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.demo-bar a:hover {
+  color: var(--gold);
+}
+
+.demo-bar a.is-current {
+  background: var(--gold);
+  color: var(--black);
+}
+
+/* On a phone all four share the full width, so none is hidden. */
+@media (max-width: 600px) {
+  .demo-bar-inner {
+    gap: 2px;
+    padding: 0 8px;
+  }
+
+  .demo-bar-title {
+    display: none;
+  }
+
+  .demo-bar a {
+    flex: 1 1 auto;
+    padding: 0 6px;
+    font-size: clamp(0.76rem, 3.5vw, 0.88rem);
+  }
+}

@@ -1,9 +1,20 @@
 // What the Demos page shows besides the interactive demos: this site's own
 // case study, and the list of games.
 
+import type { Link } from './links';
+
 const repo = 'https://github.com/stevecodeguy/portfolio';
 
-export const site = {
+type Site = {
+  name: string;
+  summary: string;
+  highlights: string[];
+  caseStudy: { heading: string; text: string }[];
+  tags: string[];
+  links: Link[];
+};
+
+export const site: Site = {
   name: 'stevecodeguy.com',
   summary:
     'This site, built and run like a small production app: a React front end and a Go back end, each in its own Docker container on a hardened Linux server. Every push to GitHub is tested, built, deployed and checked on the live site automatically.',
@@ -44,7 +55,7 @@ export const site = {
         'Review of the attachment feature caught three real problems before release: a repeated email overwrote the first copy, one bad attachment dropped all the others, and there was no limit on how many large emails could be handled at once. Each got a fix and a test.',
     },
   ],
-  tags: ['Go', 'PostgreSQL', 'Docker', 'GitHub Actions', 'Linux', 'Caddy', 'React'],
+  tags: ['Go', 'PostgreSQL', 'Docker', 'GitHub Actions', 'Linux', 'Caddy', 'React', 'TypeScript'],
   links: [
     { label: 'Code', url: repo },
     { label: 'Pipeline', url: `${repo}/blob/master/.github/workflows/deploy.yml` },
@@ -53,7 +64,7 @@ export const site = {
 };
 
 // One line each. Only add a "Play" link if the game is really online.
-export const games = [
+export const games: { slug: string; name: string; summary: string; links: Link[] }[] = [
   {
     slug: 'worm-arcade',
     name: 'Worm Arcade',
@@ -72,7 +83,7 @@ export const games = [
 ];
 
 // More browser demos live on GitHub; linked under the Games list.
-export const moreDemos = {
+export const moreDemos: Link = {
   label: 'More HTML demos on GitHub',
   url: 'https://github.com/stevecodeguy/html-games-arcade',
 };

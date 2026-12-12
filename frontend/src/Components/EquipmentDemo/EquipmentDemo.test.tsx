@@ -1,26 +1,29 @@
 import { render, fireEvent, waitFor } from '@testing-library/react';
 
+import type { Equipment, EquipmentReply, RanQuery } from '../../api';
+import { find, type FetchOptions } from '../../test-helpers';
 import EquipmentDemo from './EquipmentDemo';
+
+type Broken = { down?: boolean; taken?: boolean };
 
 // A pretend server with two machines. It only copies the shape of the real
 // replies; the real SQL is tested in deploy/smoke-test.sh.
-function fakeServer({ down = false, taken = false } = {}) {
-  const machines = [
-    { id: 1, code: 'PV-01', name: 'Tracked asphalt paver', category: 'Paving', crew: 'Paving Crew A', dueBack: '2026-12-14', overdue: false },
-    { id: 2, code: 'RL-02', name: 'Rubber-tire roller', category: 'Compaction', crew: null, dueBack: null, overdue: false },
-  ];
-  return vi.fn(async (path, options = {}) => {
-    const reply = (body) => ({ json: async () => body });
-    const query = (sql, params, rows) => ({ sql, params, rows, ms: 0.4 });
+function fakeServer({ down = false, taken = false }: Broken) {
+  const paver: Equipment = { id: 1, code: 'PV-01', name: 'Tracked asphalt paver', category: 'Paving', crew: 'Paving Crew A', checkedOutAt: '2026-12-11T09:00:00-08:00', dueBack: '2026-12-14', overdue: false };
+  const roller: Equipment = { id: 2, code: 'RL-02', name: 'Rubber-tire roller', category: 'Compaction', crew: null, checkedOutAt: null, dueBack: null, overdue: false };
+  const machines = [paver, roller];
+  return vi.fn(async (path: string, options: FetchOptions = {}) => {
+    const reply = (body: EquipmentReply) => ({ json: async () => body });
+    const query = (sql: string, params: RanQuery['params'], rows: number): RanQuery => ({ sql, params, rows, ms: 0.4 });
     if (down) return reply({ error: 'the equipment database isn\'t available right now' });
     if (path.endsWith('/crews')) {
       return reply({ crews: [{ id: 1, name: 'Paving Crew A' }, { id: 4, name: 'Night Crew' }], query: query('SELECT id, name FROM crews', [], 2) });
     }
     if (path.endsWith('/checkout')) {
-      const { crew } = JSON.parse(options.body);
-      const q = (rows) => query('UPDATE equipment SET crew_id = $1 WHERE id = $2', [crew, 2], rows);
+      const { crew } = JSON.parse(options.body ?? '');
+      const q = (rows: number) => query('UPDATE equipment SET crew_id = $1 WHERE id = $2', [crew, 2], rows);
       if (taken) return reply({ error: 'someone already has that one', query: q(0) });
-      Object.assign(machines[1], { crew: 'Night Crew', dueBack: '2026-12-15' });
+      Object.assign(roller, { crew: 'Night Crew', dueBack: '2026-12-15' });
       return reply({ query: q(1) });
     }
     const show = path.split('show=')[1];
@@ -29,17 +32,17 @@ function fakeServer({ down = false, taken = false } = {}) {
   });
 }
 
-async function open(options) {
-  global.fetch = fakeServer(options);
+async function open(broken: Broken = {}) {
+  vi.stubGlobal('fetch', fakeServer(broken));
   const screen = render(<EquipmentDemo />);
   await waitFor(() => expect(screen.getByRole('status')).not.toHaveTextContent('Asking'));
-  const row = (code) => screen.container.querySelector(`[data-code="${code}"]`);
-  const log = () => screen.container.querySelector('.query-log');
+  const row = (code: string) => screen.container.querySelector(`[data-code="${code}"]`);
+  const log = () => find(screen.container, '.query-log');
   return { ...screen, row, log };
 }
 
 afterEach(() => {
-  delete global.fetch;
+  vi.unstubAllGlobals();
 });
 
 test('shows what is checked out and what is available', async () => {
@@ -72,7 +75,7 @@ test('checking out sends the chosen crew, then shows both queries', async () => 
 
 test('links to the queries, which may be below the screen', async () => {
   const { getByText } = await open();
-  const scrolledTo = [];
+  const scrolledTo: string[] = [];
   Element.prototype.scrollIntoView = function scrollIntoView() { scrolledTo.push(this.id); };
   fireEvent.click(getByText('See the 2 queries that ran'));
   expect(scrolledTo).toEqual(['queries']);

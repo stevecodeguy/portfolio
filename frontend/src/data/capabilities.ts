@@ -1,9 +1,11 @@
 // What I can do for a team, each backed by real work that can be checked.
 // Shown on the home page and the skills page.
 
+import type { Link } from './links';
+
 const repo = 'https://github.com/stevecodeguy/portfolio';
 
-const capabilities = [
+const capabilities: { title: string; text: string; proof: Link[] }[] = [
   {
     title: 'Custom web apps in Docker',
     text:

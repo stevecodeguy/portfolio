@@ -1,8 +1,10 @@
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
+
+type Props = { label?: string; title: string; children?: ReactNode };
 
 // Dark band at the top of each inner page, with a code-style label above the
 // title. Also sets the browser tab's title.
-export default function PageHeader({ label, title, children }) {
+export default function PageHeader({ label, title, children }: Props) {
   useEffect(() => {
     document.title = `${title} | Steve Gilkes`;
   }, [title]);

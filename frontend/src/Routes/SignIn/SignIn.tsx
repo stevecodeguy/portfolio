@@ -71,8 +71,8 @@ export default function SignIn() {
   return (
     <>
       <PageHeader label='oauth demo' title='Sign in with GitHub'>
-        OAuth 2.0 sign-in with a JWT session. I used Go’s standard library and
-        no sign-in packages.
+        OAuth 2.0 sign-in with a JWT session, built with Go’s standard library
+        and no sign-in packages.
       </PageHeader>
 
       <section className='section'>

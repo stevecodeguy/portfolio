@@ -5,13 +5,13 @@ import PageHeader from '../../Components/PageHeader/PageHeader';
 export default function AiReview() {
   return (
     <>
-      <PageHeader label='ai review' title='How I check AI code'>
-        Claude Code wrote most of the code for this site. This is how I check it.
+      <PageHeader label='ai review' title='Checking AI code'>
+        Claude Code wrote most of the code for this site. This is how it gets checked.
       </PageHeader>
 
       <section className='section section--soft'>
         <div className='container'>
-          <h2>What I do</h2>
+          <h2>The process</h2>
           <ul className='check-list check-list--columns'>
             {steps.map((s) => <li key={s}>{s}</li>)}
           </ul>

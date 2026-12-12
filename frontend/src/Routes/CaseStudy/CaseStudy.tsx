@@ -45,7 +45,7 @@ export default function CaseStudy() {
         </div>
       </section>
 
-      <NextStep title='How I check AI code' to='/ai-review' label='See the AI review' />
+      <NextStep title='Checking AI code' to='/ai-review' label='See the AI review' />
     </>
   );
 }

@@ -18,10 +18,10 @@ type Site = {
 export const site: Site = {
   name: 'stevecodeguy.com',
   summary:
-    'A React front end, a Go back end and a PostgreSQL database. It runs in Docker on a Linux server I set up.',
+    'A React front end, a Go back end and a PostgreSQL database. It runs in Docker on a self-managed Linux server.',
   highlights: [
     'GitHub Actions tests, builds and deploys it',
-    'My Go code receives email and saves the attachments',
+    'Custom Go code receives email and saves the attachments',
     'SSH keys only, a firewall, and no secrets in git',
   ],
   moreHighlights: [
@@ -32,10 +32,6 @@ export const site: Site = {
   ],
   // AI-written code has its own page: see data/aiReview.ts.
   caseStudy: [
-    {
-      heading: 'Build or buy',
-      text: 'I pay for email hosting, because running a mail server is a lot of work. I wrote the code that saves incoming attachments.',
-    },
     {
       heading: 'Deploys',
       text: 'GitHub runs the tests, builds the Docker images, then starts the whole app and tests it. If that passes, the server pulls the new version.',

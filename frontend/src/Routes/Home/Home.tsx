@@ -22,7 +22,7 @@ const demos = [
     to: '/demos#checks',
     tag: 'Go',
     title: 'Check any website',
-    text: 'Type in a website. My server checks its HTTPS, certificate and security settings.',
+    text: 'Type in a website. The server checks its HTTPS, certificate and security settings.',
     action: 'Check a site',
   },
   {
@@ -53,13 +53,13 @@ export default function Home() {
           <div className='fade-up'>
             <span className='label'>software developer</span>
             <h1>
-              I build and run <span className='accent'>web apps.</span>
+              Practical software, <span className='accent'>built to last.</span>
             </h1>
             <p className='lead'>
               Full-stack developer in Chilliwack, BC. I work with Next.js,
               React, Node.js, PostgreSQL, Docker and GitHub Actions. I use AI to
-              help write code, and nothing goes live until it’s tested and I
-              approve it.
+              help write code, and nothing goes live until it’s tested and
+              approved.
             </p>
             <div className='btn-row'>
               <Link to='/demos' className='btn btn--solid'>Try the demos</Link>
@@ -107,7 +107,7 @@ export default function Home() {
       <section className='section section--soft'>
         <div className='container'>
           <span className='label'>skills</span>
-          <h2>What I can do</h2>
+          <h2>Main skills</h2>
           <Capabilities />
         </div>
       </section>

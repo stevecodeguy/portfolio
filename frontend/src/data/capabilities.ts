@@ -9,7 +9,7 @@ const repo = 'https://github.com/stevecodeguy/portfolio';
 const capabilities: { title: string; text: string; proof: Link[] }[] = [
   {
     title: 'Web apps in Docker',
-    text: 'I build the front end, back end and database, usually with React and Next.js.',
+    text: 'Front end, back end and database, usually with React and Next.js.',
     proof: [
       { label: 'PostgreSQL demo', url: '/demos#equipment' },
       { label: 'Compose file', url: `${repo}/blob/master/deploy/docker-compose.yml` },
@@ -17,8 +17,8 @@ const capabilities: { title: string; text: string; proof: Link[] }[] = [
   },
   {
     title: 'AI coding',
-    text: 'I use Claude Code to work faster. Its code gets the same tests and review as any other code.',
-    proof: [{ label: 'How I check AI code', url: '/ai-review' }],
+    text: 'Claude Code speeds up the work. Its code gets the same tests and review as any other code.',
+    proof: [{ label: 'Checking AI code', url: '/ai-review' }],
   },
   {
     title: 'CI/CD with GitHub Actions',
@@ -38,12 +38,12 @@ const capabilities: { title: string; text: string; proof: Link[] }[] = [
   },
   {
     title: 'Linux',
-    text: 'I set up and secure Ubuntu servers. CachyOS is my daily driver.',
+    text: 'Ubuntu server setup and security. CachyOS is my daily driver.',
     proof: [{ label: 'Server notes', url: `${repo}/blob/master/deploy/README.md` }],
   },
   {
     title: 'Training and docs',
-    text: 'I find out what people need, train them on the tool, and write the guides.',
+    text: 'Finding out what people need, training them on the tool, and writing the guides.',
     proof: [{ label: 'Deploy guide', url: `${repo}/blob/master/deploy/README.md` }],
   },
 ];

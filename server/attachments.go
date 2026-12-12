@@ -28,6 +28,11 @@ import (
 // levels; the limit stops a crafted email from making us recurse forever.
 const maxMIMEDepth = 10
 
+// maxAttachments is how many files are saved from one email. A crafted email
+// could hold a million tiny ones, and each uses a whole block of disk. The
+// rest are still inside the saved .json file.
+const maxAttachments = 100
+
 // extractAttachments reads the original email (Forward Email's "raw" field)
 // and saves each attachment as a normal file in the folder dest, named
 // "01-photo.png", "02-report.pdf" and so on. It returns how many files it
@@ -45,7 +50,7 @@ func extractAttachments(raw, dest string) (int, error) {
 		return 0, fmt.Errorf("read email: %w", err)
 	}
 
-	tmp, err := os.MkdirTemp(filepath.Dir(dest), ".attachments-*")
+	tmp, err := os.MkdirTemp(filepath.Dir(dest), attachmentsPrefix+"*")
 	if err != nil {
 		return 0, fmt.Errorf("create temp folder: %w", err)
 	}
@@ -144,6 +149,9 @@ func attachmentName(h textproto.MIMEHeader, mediaType string, typeParams map[str
 // problem is recorded in w.skipped, and nil is returned so the other
 // attachments still get saved. Only disk problems are returned as errors.
 func (w *attachmentWriter) save(name, encoding string, body io.Reader) error {
+	if w.number >= maxAttachments {
+		return fmt.Errorf("more than %d attachments; the rest were left out", maxAttachments)
+	}
 	w.number++
 	path := filepath.Join(w.dir, fmt.Sprintf("%02d-%s", w.number, safeFileName(name)))
 

@@ -81,12 +81,11 @@ func main() {
 		os.Exit(1)
 	}
 
-	hook := &mailHook{
-		key:     []byte(webhookKey),
-		dir:     mailDir,
-		maxBody: defaultMaxBody,
-		slots:   make(chan struct{}, maxConcurrentMail),
+	if err := removeUnfinished(mailDir); err != nil {
+		slog.Warn("could not clear unfinished uploads", "dir", mailDir, "err", err)
 	}
+
+	hook := newMailHook([]byte(webhookKey), mailDir)
 
 	// "Sign in with GitHub" demo. Optional: without these two settings
 	// the site works as normal and the sign-in page says it's switched off.

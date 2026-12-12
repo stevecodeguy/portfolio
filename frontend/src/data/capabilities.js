@@ -27,7 +27,7 @@ const capabilities = [
   {
     title: 'Code review, testing & security',
     text:
-      'Automated tests on every change. OAuth 2.0 sign-in with signed JWT sessions, signed webhooks, safe handling of files from strangers, non-root containers, a deploy key that can only run one script, and secrets kept out of git.',
+      'Automated tests on every change. OAuth 2.0 sign-in with signed JWT sessions, signed webhooks, safe handling of files from strangers, a Go server that runs as a non-root user, a deploy key that can only switch versions, and secrets kept out of git.',
     proof: [
       { label: 'Go tests', url: `${repo}/blob/master/server/mail_test.go` },
       { label: 'Sign in with GitHub (OAuth + JWT)', url: '/sign-in' },

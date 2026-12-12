@@ -19,8 +19,8 @@ internet ──HTTPS──▶ caddy container ──┬─ /api/*, /hooks/*  ─
 2. The workflow builds both images. The React tests (`frontend/src/App.test.js`) and the Go tests (`server/*_test.go`) run during the builds; if one fails, nothing is deployed.
 3. `deploy/smoke-test.sh` starts both images together and checks the site, `/api/health`, the equipment demo and the email webhook through Caddy.
 4. Both images are published to ghcr.io, tagged with the commit hash.
-5. The workflow logs in to the server with a deploy key that can only run `~/site/deploy.sh`. It passes the commit hash, and sends `deploy/docker-compose.yml` as the script's input.
-6. `deploy.sh` checks the new compose file and downloads those exact images. Only if both work does it replace the compose file and restart the containers. If anything fails before that, the running site is left alone.
+5. The workflow logs in to the server with a deploy key that can only run `~/site/deploy.sh`. It passes the commit hash, and sends `deploy/docker-compose.yml` as the script's input, to be compared.
+6. `deploy.sh` stops if that compose file differs from the one on the server (see [Changing docker-compose.yml](#changing-docker-composeyml)). Otherwise it downloads those exact images and restarts the containers. If anything fails before the restart, the running site is left alone.
 7. The workflow reads `https://stevecodeguy.com/version.txt` and `/api/health` until both show the new commit hash. If they never do, the run fails.
 
 Pull requests only do steps 2–3, without publishing anything.
@@ -29,7 +29,7 @@ Pull requests only do steps 2–3, without publishing anything.
 
 ```
 ~/site/
-  docker-compose.yml   sent by every deploy (from deploy/docker-compose.yml)
+  docker-compose.yml   copied by hand (from deploy/docker-compose.yml); see below
   deploy.sh            copied by hand (from deploy/deploy.sh); see below
   server.env           made by hand, never in git: FORWARD_EMAIL_WEBHOOK_KEY=...,
                        GITHUB_CLIENT_ID=..., GITHUB_CLIENT_SECRET=...
@@ -56,7 +56,20 @@ scp deploy/deploy.sh stevecodeguy:~/site/
 ssh stevecodeguy 'chmod +x ~/site/deploy.sh'
 ```
 
-`docker-compose.yml` doesn't need copying: every deploy sends it.
+Check that the server has the same file as the repo (run from the repo folder on the laptop). The two long numbers must match:
+
+```
+sha256sum deploy/deploy.sh
+ssh stevecodeguy sha256sum site/deploy.sh
+```
+
+#### Changing docker-compose.yml
+
+This file decides what the containers may do, up to reading the server's whole disk. So the deploy key can't change it: a deploy whose file differs from the server's stops, and the running site is left alone. When you change it, copy it **before** merging (run from the repo folder on the laptop). The containers keep running as they are until the next deploy:
+
+```
+scp deploy/docker-compose.yml stevecodeguy:site/
+```
 
 Add the deploy key's public half to `~/.ssh/authorized_keys`, locked to the script:
 
@@ -134,6 +147,18 @@ docker compose up -d server
 The session tokens (JWTs) are signed with a random key made each time the Go server starts, so there's no third secret to keep. Each deploy or restart signs everyone out.
 
 To turn sign-in off again, remove the two lines and run `docker compose up -d server`. To cancel the app completely, delete it on GitHub.
+
+## Limits on received email
+
+- All saved email together may use 5 GB (`defaultMaxStored` in `server/mail.go`). After that, new email is refused with "try again later" and the server log says `the mail folder is full`. Nothing is ever deleted automatically, and **nothing warns you except the log**.
+- At most 100 attachments of one email are saved as separate files. The rest are still inside its `.json` file.
+- 20 uploads can arrive at once, 4 from any one address, each within 60 seconds.
+
+See how much is used (on the laptop):
+
+```
+ssh stevecodeguy 'docker system df -v | grep mail_data'
+```
 
 ## Looking at received email
 

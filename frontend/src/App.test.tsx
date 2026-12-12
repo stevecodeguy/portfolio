@@ -38,7 +38,7 @@ function mainMenu(screen: RenderResult) {
 
 test('home page shows the introduction', () => {
   const screen = visit('/');
-  expect(pageHeading(screen)).toHaveTextContent('I build and run web apps.');
+  expect(pageHeading(screen)).toHaveTextContent('Practical software, built to last.');
 });
 
 test('opening /contact directly shows the contact page', () => {
@@ -104,7 +104,7 @@ test('a shared /checks?url= link keeps its website', () => {
 
 test('the AI review page shows real bugs, each with a link to the proof', () => {
   const screen = visit('/ai-review');
-  expect(pageHeading(screen)).toHaveTextContent('How I check AI code');
+  expect(pageHeading(screen)).toHaveTextContent('Checking AI code');
   const bugs = screen.container.querySelectorAll('.bug');
   expect(bugs.length).toBeGreaterThanOrEqual(5);
   bugs.forEach((b) => {
@@ -166,7 +166,7 @@ test('unknown address shows the not-found page', () => {
 
 test('home page shows what I can do, each with links to real code', () => {
   const screen = visit('/');
-  expect(screen.getByText('What I can do')).toBeInTheDocument();
+  expect(screen.getByText('Main skills')).toBeInTheDocument();
   const proofLinks = screen.container.querySelectorAll('.capability-proof a');
   expect(proofLinks.length).toBeGreaterThanOrEqual(6);
 });

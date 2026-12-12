@@ -34,7 +34,7 @@ export default function Skills() {
   return (
     <>
       <PageHeader label='tools' title='Skills'>
-        What I work with.
+        Languages, tools and platforms.
       </PageHeader>
 
       <section className='section'>

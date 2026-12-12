@@ -44,7 +44,7 @@ export default function Demos() {
           <span className='label'>demo 1 of 3</span>
           <h2>Check any website</h2>
           <p className='lead'>
-            Type in a website. My Go server checks its HTTPS, certificate and
+            Type in a website. The Go server checks its HTTPS, certificate and
             security settings. If you check stevecodeguy.com, it tests this
             site’s back end too.
           </p>
@@ -89,7 +89,7 @@ export default function Demos() {
         <div className='container'>
           <span className='label'>just for fun</span>
           <h2>Games</h2>
-          <p className='lead'>Small browser games I made.</p>
+          <p className='lead'>Small browser games and their code.</p>
           <GameList />
         </div>
       </section>

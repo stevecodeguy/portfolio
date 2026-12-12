@@ -6,12 +6,12 @@ import type { Link } from './links';
 const repo = 'https://github.com/stevecodeguy/portfolio';
 
 export const steps: string[] = [
-  'I ask for a plan before any big change.',
+  'Big changes start with a plan.',
   'Each change gets its own pull request.',
   'Bug fixes start with a test that fails.',
   'Every build starts the real app in Docker and tests it.',
-  'I ask how the code could be attacked, then try it on a local copy.',
-  'Nothing goes live until I approve it.',
+  'Possible attacks are tried on a local copy.',
+  'Nothing goes live without approval.',
 ];
 
 type Bug = { title: string; problem: string; fix: string; links: Link[] };

@@ -1,5 +1,4 @@
-import React from 'react';
-import { render, fireEvent, wait } from '@testing-library/react';
+import { render, fireEvent, waitFor } from '@testing-library/react';
 
 import EquipmentDemo from './EquipmentDemo';
 
@@ -10,7 +9,7 @@ function fakeServer({ down = false, taken = false } = {}) {
     { id: 1, code: 'PV-01', name: 'Tracked asphalt paver', category: 'Paving', crew: 'Paving Crew A', dueBack: '2026-12-14', overdue: false },
     { id: 2, code: 'RL-02', name: 'Rubber-tire roller', category: 'Compaction', crew: null, dueBack: null, overdue: false },
   ];
-  return jest.fn(async (path, options = {}) => {
+  return vi.fn(async (path, options = {}) => {
     const reply = (body) => ({ json: async () => body });
     const query = (sql, params, rows) => ({ sql, params, rows, ms: 0.4 });
     if (down) return reply({ error: 'the equipment database isn\'t available right now' });
@@ -33,7 +32,7 @@ function fakeServer({ down = false, taken = false } = {}) {
 async function open(options) {
   global.fetch = fakeServer(options);
   const screen = render(<EquipmentDemo />);
-  await wait(() => expect(screen.getByRole('status')).not.toHaveTextContent('Asking'));
+  await waitFor(() => expect(screen.getByRole('status')).not.toHaveTextContent('Asking'));
   const row = (code) => screen.container.querySelector(`[data-code="${code}"]`);
   const log = () => screen.container.querySelector('.query-log');
   return { ...screen, row, log };
@@ -54,7 +53,7 @@ test('shows what is checked out and what is available', async () => {
 test('a button shows the query that ran, as sent by the server', async () => {
   const { getByText, row, log } = await open();
   fireEvent.click(getByText('Show available'));
-  await wait(() => expect(row('PV-01')).toBeNull());
+  await waitFor(() => expect(row('PV-01')).toBeNull());
   expect(row('RL-02')).not.toBeNull();
   expect(log()).toHaveTextContent('SELECT * FROM equipment -- available;');
   expect(log()).toHaveTextContent('1 row found');
@@ -64,7 +63,7 @@ test('checking out sends the chosen crew, then shows both queries', async () => 
   const { getByLabelText, getByText, row, log } = await open();
   fireEvent.change(getByLabelText('Check out as'), { target: { value: '4' } });
   fireEvent.click(getByText('Check out'));
-  await wait(() => expect(row('RL-02')).toHaveTextContent('Night Crew'));
+  await waitFor(() => expect(row('RL-02')).toHaveTextContent('Night Crew'));
   expect(log()).toHaveTextContent('Check out RL-02 to Night Crew');
   expect(log()).toHaveTextContent('UPDATE equipment SET crew_id = $1 WHERE id = $2;');
   expect(log()).toHaveTextContent('$1 = 4 · $2 = 2 · 1 row changed');
@@ -82,7 +81,7 @@ test('links to the queries, which may be below the screen', async () => {
 test('says so when someone else got there first', async () => {
   const { getByText, getByRole, log } = await open({ taken: true });
   fireEvent.click(getByText('Check out'));
-  await wait(() => expect(getByRole('status')).toHaveTextContent('someone already has that one'));
+  await waitFor(() => expect(getByRole('status')).toHaveTextContent('someone already has that one'));
   expect(log()).toHaveTextContent('0 rows changed');
 });
 

@@ -1,5 +1,3 @@
-import React from 'react';
-
 import PageHeader from '../../Components/PageHeader/PageHeader';
 import TagList from '../../Components/TagList/TagList';
 
@@ -23,7 +21,7 @@ const groups = [
   },
   {
     title: 'Quality & security',
-    items: ['Automated tests (Go, Jest)', 'Full trial run before every deploy', 'Code review', 'Signed webhooks (HMAC)', 'OAuth 2.0 sign-in with PKCE', 'JWT sessions', 'Secrets kept out of git'],
+    items: ['Automated tests (Go, Vitest)', 'Full trial run before every deploy', 'Code review', 'Signed webhooks (HMAC)', 'OAuth 2.0 sign-in with PKCE', 'JWT sessions', 'Secrets kept out of git'],
   },
   {
     title: 'Ways of working',

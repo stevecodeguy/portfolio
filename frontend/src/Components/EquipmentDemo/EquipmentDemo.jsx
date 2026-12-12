@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 const repo = 'https://github.com/stevecodeguy/portfolio/blob/master/server';
 
@@ -27,12 +27,15 @@ function post(path, body) {
   });
 }
 
+function doNothing() {}
+
 // onLoaded is called once, after the list first appears.
-export default function EquipmentDemo({ onLoaded = () => {} }) {
+export default function EquipmentDemo({ onLoaded = doNothing }) {
   const [crews, setCrews] = useState([]);
   const [crewId, setCrewId] = useState('');
   const [show, setShow] = useState('all');
   const [items, setItems] = useState(null); // null until the first reply
+  const [ready, setReady] = useState(false); // true once the first list has loaded
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   // What the last click did, and every query the server ran for it.
@@ -70,11 +73,15 @@ export default function EquipmentDemo({ onLoaded = () => {} }) {
       }
       return reply;
     }).then(() => {
-      if (onPage.current) onLoaded();
+      if (onPage.current) setReady(true);
     });
-    // Only when the page opens, so nothing is listed here on purpose.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Runs after React has put the list on the page, so anything below it is
+  // in its final place.
+  useEffect(() => {
+    if (ready) onLoaded();
+  }, [ready, onLoaded]);
 
   function checkOut(item) {
     const crew = crews.find((c) => String(c.id) === crewId);

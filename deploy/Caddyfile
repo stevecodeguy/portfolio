@@ -57,7 +57,7 @@
 		root * /srv
 
 		# Files under /static/ have a fingerprint in their name
-		# (like main.31e06950.chunk.js), so a file's contents never change.
+		# (like index-D3YCbm8G.js), so a file's contents never change.
 		# Browsers may keep them for a year.
 		@hashed path /static/*
 		header @hashed Cache-Control "public, max-age=31536000, immutable"

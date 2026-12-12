@@ -1,5 +1,3 @@
-import React from 'react';
-
 // A row of small rounded labels, one per technology.
 export default function TagList({ tags }) {
   return (

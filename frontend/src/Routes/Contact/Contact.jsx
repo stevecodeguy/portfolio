@@ -1,5 +1,3 @@
-import React from 'react';
-
 import PageHeader from '../../Components/PageHeader/PageHeader';
 import { contact } from '../../data/contact';
 

@@ -1,5 +1,4 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 
 import logo from '../../Visual/Images/logo-gold.svg';
 import { contact } from '../../data/contact';

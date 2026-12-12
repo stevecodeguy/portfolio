@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { Link, NavLink, useLocation } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, NavLink, useLocation } from 'react-router';
 
 import logo from '../../Visual/Images/logo-gold.svg';
 import './Header.css';
@@ -49,7 +49,7 @@ export default function Header() {
         <ul>
           {links.map((link) => (
             <li key={link.to}>
-              <NavLink to={link.to} activeClassName='is-active'>
+              <NavLink to={link.to} className={({ isActive }) => (isActive ? 'is-active' : undefined)}>
                 {link.label}
               </NavLink>
             </li>

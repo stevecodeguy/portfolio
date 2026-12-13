@@ -1,7 +1,7 @@
 import { games, moreDemos } from '../../data/projects';
 
-// Short list of side-project games: one line each, plus a link to more
-// demos on GitHub.
+// Short list of side-project games: one line each, plus a link to
+// more games.
 export default function GameList() {
   return (
     <div className='game-list'>

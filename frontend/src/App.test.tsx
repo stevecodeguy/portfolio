@@ -180,12 +180,12 @@ test('home page shows what I can do, each with links to real code', () => {
   expect(proofLinks.length).toBeGreaterThanOrEqual(6);
 });
 
-test('the games list links to the HTML demos on GitHub', () => {
+test('the games list links to the page with more games', () => {
   const games = find(visit('/demos').container, '.game-list');
   expect(games).toHaveTextContent('Worm Arcade');
   expect(games).toHaveTextContent('JavaStroids');
-  expect(within(games).getByText('More HTML demos on GitHub')).toHaveAttribute(
+  expect(within(games).getByText('Play more HTML games')).toHaveAttribute(
     'href',
-    'https://github.com/stevecodeguy/html-games-arcade',
+    'https://stevecodeguy.github.io/html-games-arcade/',
   );
 });

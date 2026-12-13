@@ -106,7 +106,6 @@ export default function LiveChecks({ checks = ownSiteChecks }: { checks?: OwnChe
     // Keep the site in the address bar, so a result can be shared.
     navigate({
       search: target === DEFAULT_SITE ? '' : `?url=${encodeURIComponent(target)}`,
-      hash: '#checks', // the page opens at the checker, not at the top
     }, { replace: true });
 
     const scanning = scanSite(target).then(setScan);

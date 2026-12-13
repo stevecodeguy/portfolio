@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Link, useLocation } from 'react-router';
+import { useLocation } from 'react-router';
 
 import type { AuthStatus, Session } from '../../api';
+import DemoBar from '../../Components/DemoBar/DemoBar';
 import NextStep from '../../Components/NextStep/NextStep';
 import PageHeader from '../../Components/PageHeader/PageHeader';
 
@@ -70,10 +71,12 @@ export default function SignIn() {
 
   return (
     <>
-      <PageHeader label='oauth demo' title='Sign in with GitHub'>
+      <PageHeader label='oauth demo' title='Sign in with GitHub (OAuth)'>
         OAuth 2.0 sign-in with a JWT session, built with Go’s standard library
         and no sign-in packages.
       </PageHeader>
+
+      <DemoBar />
 
       <section className='section'>
         <div className='container sign-in'>
@@ -134,13 +137,12 @@ export default function SignIn() {
             </ol>
             <p className='btn-row'>
               <a className='text-link' href={AUTH_CODE}>Read the code</a>
-              <Link className='text-link' to='/demos'>Back to all demos</Link>
             </p>
           </div>
         </div>
       </section>
 
-      <NextStep title='Try a fake sign-in token' to='/demos#checks' label='Run the checks' />
+      <NextStep title='Try a fake sign-in token' to='/website-check' label='Run the checks' />
     </>
   );
 }

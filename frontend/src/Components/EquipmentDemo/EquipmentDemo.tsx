@@ -1,18 +1,20 @@
-import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
-import type { Crew, Equipment, EquipmentReply, RanQuery } from '../../api';
+import type { Crew, Equipment, EquipmentReply, HistoryItem, RanQuery } from '../../api';
 
 const repo = 'https://github.com/stevecodeguy/portfolio/blob/master/server';
 
-type Show = 'all' | 'available' | 'out';
+type Show = 'all' | 'available' | 'out' | 'history';
 
-// What one click did, and every query the server ran for it.
-type Log = { title: string; queries: RanQuery[] };
+// What one click did, and every query the server ran for it. The number goes
+// up by one each time, so the SQL box knows to light up again.
+type Log = { number: number; title: string; queries: RanQuery[] };
 
 const LISTS: { show: Show; label: string }[] = [
   { show: 'all', label: 'Show everything' },
   { show: 'available', label: 'Show available' },
   { show: 'out', label: 'Show checked out' },
+  { show: 'history', label: 'Show history' },
 ];
 
 // Asks the Go server for something. Always returns an object: the reply, or
@@ -34,18 +36,16 @@ function post(path: string, body: object = {}) {
   });
 }
 
-function doNothing() {}
-
-// onLoaded is called once, after the list first appears.
-export default function EquipmentDemo({ onLoaded = doNothing }: { onLoaded?: () => void }) {
+export default function EquipmentDemo() {
   const [crews, setCrews] = useState<Crew[]>([]);
   const [crewId, setCrewId] = useState('');
   const [show, setShow] = useState<Show>('all');
   const [items, setItems] = useState<Equipment[] | null>(null); // null until the first reply
-  const [ready, setReady] = useState(false); // true once the first list has loaded
+  const [history, setHistory] = useState<HistoryItem[]>([]);
+  const [functionSQL, setFunctionSQL] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
-  const [log, setLog] = useState<Log>({ title: '', queries: [] });
+  const [log, setLog] = useState<Log>({ number: 0, title: '', queries: [] });
 
   // Replies can arrive after the visitor has left the page. Ignore those.
   const onPage = useRef(true);
@@ -55,20 +55,22 @@ export default function EquipmentDemo({ onLoaded = doNothing }: { onLoaded?: () 
   }, []);
 
   // Runs one or more requests for one click, then shows the list again.
-  async function run(title: string, listToShow: Show, before?: () => Promise<EquipmentReply>) {
+  // "done" is the message to show if it all worked.
+  async function run(title: string, listToShow: Show, before?: () => Promise<EquipmentReply>, done = '') {
     setBusy(true);
     const replies = before ? [await before()] : [];
-    const list = await ask(`?show=${listToShow}`);
+    const list = await ask(listToShow === 'history' ? '/history' : `?show=${listToShow}`);
     replies.push(list);
     if (!onPage.current) return;
 
-    if (list.items) {
-      setItems(list.items);
-      setShow(listToShow);
-    }
+    if (list.items) setItems(list.items);
+    if (list.history) setHistory(list.history);
+    if (list.function) setFunctionSQL(list.function);
+    if (!list.error) setShow(listToShow);
     const failed = replies.find((r) => r.error);
-    setMessage(failed ? `Not done: ${failed.error}.` : '');
-    setLog({ title, queries: replies.flatMap((r) => r.query ?? []) });
+    setMessage(failed ? `Not done: ${failed.error}.` : done);
+    const queries = replies.flatMap((r) => r.query ?? []);
+    setLog((last) => ({ number: last.number + 1, title, queries }));
     setBusy(false);
   }
 
@@ -82,34 +84,25 @@ export default function EquipmentDemo({ onLoaded = doNothing }: { onLoaded?: () 
         setCrewId(String(first.id));
       }
       return reply;
-    }).then(() => {
-      if (onPage.current) setReady(true);
     });
   }, []);
-
-  // Runs after React has put the list on the page, so anything below it is
-  // in its final place.
-  useEffect(() => {
-    if (ready) onLoaded();
-  }, [ready, onLoaded]);
 
   function checkOut(item: Equipment) {
     const crew = crews.find((c) => String(c.id) === crewId);
     if (!crew) return; // the button is off until the crews have loaded
-    run(`Check out ${item.code} to ${crew.name}`, show, () => post(`/${item.id}/checkout`, { crew: crew.id }));
+    run(`Check out ${item.code} to ${crew.name}`, show, () => post(`/${item.id}/checkout`, { crew: crew.id }),
+      `${item.code} is checked out. A trigger saved it in the history.`);
   }
 
   function bringBack(item: Equipment) {
-    run(`Return ${item.code}`, show, () => post(`/${item.id}/return`));
-  }
-
-  function showQueries(event: MouseEvent) {
-    event.preventDefault(); // scroll there without changing the address
-    document.getElementById('queries')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    run(`Return ${item.code}`, show, () => post(`/${item.id}/return`),
+      `${item.code} is returned. A trigger saved it in the history.`);
   }
 
   return (
     <div className='equipment'>
+      <QueryLog log={log} follow={show !== 'history'} />
+
       <div className='equipment-bar'>
         <div className='equipment-filters' role='group' aria-label='Which equipment to show'>
           {LISTS.map((l) => (
@@ -139,18 +132,12 @@ export default function EquipmentDemo({ onLoaded = doNothing }: { onLoaded?: () 
       </div>
 
       <p className='equipment-message' role='status'>
-        {message || (items === null ? 'Asking the database…' : `${items.length} ${items.length === 1 ? 'machine' : 'machines'}`)}
-        {log.queries.length > 0 && (
-          <>
-            {' · '}
-            <a href='#queries' onClick={showQueries}>
-              {log.queries.length === 1 ? 'See the query that ran' : `See the ${log.queries.length} queries that ran`}
-            </a>
-          </>
-        )}
+        {message || countText(show, items, history)}
       </p>
 
-      {items && items.length > 0 && (
+      {show === 'history' && <History history={history} functionSQL={functionSQL} />}
+
+      {show !== 'history' && items && items.length > 0 && (
         <table className='equipment-table'>
           <thead>
             <tr>
@@ -185,8 +172,6 @@ export default function EquipmentDemo({ onLoaded = doNothing }: { onLoaded?: () 
         </table>
       )}
 
-      <QueryLog log={log} />
-
       <div className='btn-row equipment-foot'>
         <button
           type='button'
@@ -201,6 +186,54 @@ export default function EquipmentDemo({ onLoaded = doNothing }: { onLoaded?: () 
       </div>
     </div>
   );
+}
+
+function countText(show: Show, items: Equipment[] | null, history: HistoryItem[]) {
+  if (items === null) return 'Asking the database…';
+  if (show !== 'history') return `${items.length} ${items.length === 1 ? 'machine' : 'machines'}`;
+  if (history.length === 0) return 'No changes yet. Check a machine out, then look here again.';
+  return history.length === 1 ? 'The newest change' : `The newest ${history.length} changes`;
+}
+
+// The newest changes, then the trigger and its function that saved them.
+function History({ history, functionSQL }: { history: HistoryItem[]; functionSQL: string }) {
+  return (
+    <>
+      {history.length > 0 && (
+        <table className='equipment-table history-table'>
+          <thead>
+            <tr>
+              <th scope='col'>Code</th>
+              <th scope='col'>Machine</th>
+              <th scope='col'>Change</th>
+              <th scope='col'>When</th>
+            </tr>
+          </thead>
+          <tbody>
+            {history.map((h) => (
+              <tr key={h.id}>
+                <td className='equipment-code'>{h.code}</td>
+                <td className='equipment-name'>{h.name}</td>
+                <td className='equipment-status'>{h.oldCrew ?? 'In the yard'} → {h.newCrew ?? 'In the yard'}</td>
+                <td className='history-when'>{shortTime(h.changedAt)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      <section className='terminal history-function' aria-label='The trigger that fills the history'>
+        <div className='terminal-bar'>
+          <i /><i /><i />
+          <span><b>The trigger that fills this table</b></span>
+        </div>
+        <pre tabIndex={0}>{functionSQL}</pre>
+      </section>
+    </>
+  );
+}
+
+function shortTime(time: string) {
+  return new Date(time).toLocaleString('en-CA', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 }
 
 function Status({ item }: { item: Equipment }) {
@@ -221,25 +254,33 @@ function shortDate(day: string) {
   return new Date(`${day}T00:00`).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
 }
 
-function QueryLog({ log }: { log: Log }) {
+// Sits above the buttons. With "follow" it stays on screen while the list
+// scrolls, so every click shows its SQL. The history has nothing to click, and
+// there the box would cover the trigger's code. It keeps one height, so the
+// buttons below don't move.
+function QueryLog({ log, follow }: { log: Log; follow: boolean }) {
   return (
-    <section id='queries' className='terminal query-log' aria-label='Queries PostgreSQL ran'>
+    <section className={follow ? 'terminal query-log query-log--follow' : 'terminal query-log'} aria-label='SQL that just ran'>
       <div className='terminal-bar'>
         <i /><i /><i />
-        <span>PostgreSQL{log.title && ` · ${log.title}`}</span>
+        <span><b>SQL that just ran</b>{log.title && ` · ${log.title}`}</span>
       </div>
-      {log.queries.length === 0 && <p className='query-none'>No queries ran.</p>}
-      {log.queries.map((q, i) => (
-        <div key={`${i}-${q.sql}`} className='query'>
-          <pre>{q.sql};</pre>
-          <p>
-            {q.params.map((value, n) => `$${n + 1} = ${value}`).concat(
-              `${q.rows} ${q.rows === 1 ? 'row' : 'rows'} ${q.sql.startsWith('SELECT') ? 'found' : 'changed'}`,
-              `${q.ms} ms`,
-            ).join(' · ')}
-          </p>
-        </div>
-      ))}
+      {/* A new key makes React build this part again: it lights up and starts
+          at the top. tabIndex lets keyboard users scroll it. */}
+      <div key={log.number} className='queries' tabIndex={0}>
+        {log.queries.length === 0 && <p className='query-none'>{log.number === 0 ? 'Asking the database…' : 'No queries ran.'}</p>}
+        {log.queries.map((q, i) => (
+          <div key={`${i}-${q.sql}`} className='query'>
+            <pre>{q.sql};</pre>
+            <p>
+              {q.params.map((value, n) => `$${n + 1} = ${value}`).concat(
+                `${q.rows} ${q.rows === 1 ? 'row' : 'rows'} ${q.sql.startsWith('SELECT') ? 'found' : 'changed'}`,
+                `${q.ms} ms`,
+              ).join(' · ')}
+            </p>
+          </div>
+        ))}
+      </div>
     </section>
   );
 }

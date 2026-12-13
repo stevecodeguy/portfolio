@@ -1,4 +1,4 @@
-/* Stays just under the site header while the Demos page scrolls. */
+/* Stays just under the site header while the page scrolls. */
 .demo-bar {
   position: sticky;
   top: var(--header-height);
@@ -13,13 +13,6 @@
   align-items: center;
   gap: 8px;
   height: var(--demo-bar-height);
-}
-
-.demo-bar-title {
-  font-family: var(--font-mono);
-  font-size: 0.85rem;
-  color: var(--gold);
-  margin-right: 10px;
 }
 
 .demo-bar a {
@@ -50,10 +43,6 @@
   .demo-bar-inner {
     gap: 2px;
     padding: 0 8px;
-  }
-
-  .demo-bar-title {
-    display: none;
   }
 
   .demo-bar a {

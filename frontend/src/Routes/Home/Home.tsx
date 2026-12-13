@@ -11,7 +11,7 @@ const pipeline: [step: string, meaning: string][] = [
   ['git push', 'change sent to GitHub'],
   ['test', 'Go + React tests pass'],
   ['build', 'Docker images built'],
-  ['trial run', 'app started and tested'],
+  ['smoke test', 'app started and tested'],
   ['deploy', 'server pulls new images'],
   ['verify', 'live site on new version'],
 ];
@@ -19,25 +19,25 @@ const pipeline: [step: string, meaning: string][] = [
 // The three demos, right under the introduction.
 const demos = [
   {
-    to: '/demos#checks',
+    to: '/sign-in',
+    tag: 'OAuth 2.0 + JWT',
+    title: 'Sign in with GitHub (OAuth)',
+    text: 'Sign in and see what’s in your session token.',
+    action: 'Try the sign-in',
+  },
+  {
+    to: '/website-check',
     tag: 'Go',
     title: 'Check any website',
     text: 'Type in a website. The server checks its HTTPS, certificate and security settings.',
     action: 'Check a site',
   },
   {
-    to: '/demos#equipment',
+    to: '/postgres',
     tag: 'PostgreSQL',
     title: 'Postgres Example',
     text: 'Check paving equipment in and out, and see the SQL that runs.',
     action: 'Open the list',
-  },
-  {
-    to: '/sign-in',
-    tag: 'OAuth 2.0 + JWT',
-    title: 'Sign in with GitHub',
-    text: 'Sign in and see what’s in your session token.',
-    action: 'Try the sign-in',
   },
 ];
 
@@ -57,8 +57,8 @@ export default function Home() {
             </h1>
             <p className='lead'>
               Full-stack developer in Chilliwack, BC. I work with Next.js,
-              React, Node.js, PostgreSQL, Docker and GitHub Actions. I use AI to
-              help write code, and nothing goes live until it’s tested and
+              React, Node.js, PostgreSQL, Docker, NGINX and GitHub Actions. I use
+              AI to help write code, and nothing goes live until it’s tested and
               approved.
             </p>
             <div className='btn-row'>

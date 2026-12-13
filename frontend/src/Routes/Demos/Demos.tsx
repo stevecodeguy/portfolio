@@ -1,91 +1,50 @@
 import { Link, Navigate, useLocation } from 'react-router';
 
-import PageHeader from '../../Components/PageHeader/PageHeader';
+import { demos } from '../../data/demos';
 import DemoBar from '../../Components/DemoBar/DemoBar';
-import EquipmentDemo from '../../Components/EquipmentDemo/EquipmentDemo';
-import LiveChecks from '../../Components/LiveChecks/LiveChecks';
 import GameList from '../../Components/GameList/GameList';
 import NextStep from '../../Components/NextStep/NextStep';
+import PageHeader from '../../Components/PageHeader/PageHeader';
 
-// The equipment list appears a moment after the page opens and pushes the
-// sections below it down. If the address points at one of them, go there again.
-function jumpAgain() {
-  const section = document.getElementById(window.location.hash.slice(1));
-  if (section) section.scrollIntoView();
-}
-
-// At the end of a demo: a big link to the next one, further down the page.
-function NextDemo({ to, title }: { to: string; title: string }) {
-  return (
-    <Link to={to} className='next-demo'>
-      <span>Next demo</span>
-      <b>{title}</b>
-      <i aria-hidden='true'>↓</i>
-    </Link>
-  );
-}
-
-// Each section has an id, so links like /demos#checks open the page at that
-// section (see ScrollToPlace in App.tsx).
+// Says what each demo is and how to use it. The demos have their own pages.
 export default function Demos() {
-  // The case study used to be a section here. Old links to it still work.
-  if (useLocation().hash === '#site') return <Navigate replace to='/case-study' />;
+  const { hash, search } = useLocation();
+
+  // Old links: the case study and the website checker used to be on this page.
+  if (hash === '#site') return <Navigate replace to='/case-study' />;
+  if (new URLSearchParams(search).has('url')) return <Navigate replace to={`/website-check${search}`} />;
 
   return (
     <>
       <PageHeader label='try it' title='Demos'>
-        Three demos and a few games.
+        What each demo does and how to use it.
       </PageHeader>
 
       <DemoBar />
 
-      <section className='section section--soft' id='checks'>
+      <section className='section'>
         <div className='container'>
-          <span className='label'>demo 1 of 3</span>
-          <h2>Check any website</h2>
-          <p className='lead'>
-            Type in a website. The Go server checks its HTTPS, certificate and
-            security settings. If you check stevecodeguy.com, it tests this
-            site’s back end too.
-          </p>
-          <LiveChecks />
-          <p className='check-note'>
-            It only reads public pages. There’s a limit on how many checks you
-            can run.
-          </p>
-          <NextDemo to='/demos#equipment' title='Paving equipment check-out' />
+          {demos.map((d) => (
+            <article key={d.id} id={d.id} className='demo-doc'>
+              <div>
+                <span className='label'>{d.tag}</span>
+                <h2>{d.title}</h2>
+                <p>{d.text}</p>
+                <Link to={d.to} className='btn btn--solid'>{d.action}</Link>
+              </div>
+              <div>
+                <h3>How to use it</h3>
+                <ol>
+                  {d.steps.map((s) => <li key={s}>{s}</li>)}
+                </ol>
+                {d.note && <p className='demo-doc-note'>{d.note}</p>}
+              </div>
+            </article>
+          ))}
         </div>
       </section>
 
-      <section className='section' id='equipment'>
-        <div className='container'>
-          <span className='label'>demo 2 of 3</span>
-          <h2>Paving equipment check-out</h2>
-          <p className='lead'>
-            Check equipment out or return it. The SQL that ran shows below the
-            list.
-          </p>
-          <EquipmentDemo onLoaded={jumpAgain} />
-          <p className='check-note'>
-            The equipment and crews are made up. Everyone shares the same list,
-            and it resets every hour.
-          </p>
-          <NextDemo to='/demos#oauth' title='Sign in with GitHub' />
-        </div>
-      </section>
-
-      <section className='section section--soft' id='oauth'>
-        <div className='container'>
-          <span className='label'>demo 3 of 3</span>
-          <h2>Sign in with GitHub</h2>
-          <p className='lead'>
-            Sign in and see what’s in your session token.
-          </p>
-          <Link to='/sign-in' className='btn btn--solid'>Try the sign-in</Link>
-        </div>
-      </section>
-
-      <section className='section' id='games'>
+      <section className='section section--soft' id='games'>
         <div className='container'>
           <span className='label'>just for fun</span>
           <h2>Games</h2>

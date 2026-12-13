@@ -4,6 +4,7 @@ package main
 //
 //	GET  /api/equipment?show=all|available|out   the equipment list
 //	GET  /api/equipment/crews                    who can check things out
+//	GET  /api/equipment/history                  the newest changes
 //	POST /api/equipment/{id}/checkout            body: {"crew": 2}
 //	POST /api/equipment/{id}/return
 //	POST /api/equipment/reset                    back to the starting data
@@ -17,7 +18,8 @@ package main
 //     one runs and supply numbers, and the numbers are sent separately from
 //     the SQL ($1, $2), so they can never be read as SQL.
 //   - Visitors can't type text that other visitors would see.
-//   - No button adds rows, so the database can't grow.
+//   - Only the history gains rows, and it keeps just the newest 100, so the
+//     database can't grow.
 //   - The database user can't do anything else (see equipment.sql).
 //   - The data goes back to the start every hour.
 //
@@ -35,6 +37,7 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
+	"strings"
 	"sync/atomic"
 	"time"
 
@@ -78,6 +81,17 @@ ORDER  BY e.due_back, e.id`
 FROM   crews
 ORDER  BY id`
 
+	// PostgreSQL fills this table by itself: see save_equipment_history in
+	// equipment.sql.
+	sqlHistory = `SELECT h.id, e.code, e.name,
+       o.name AS old_crew, n.name AS new_crew, h.changed_at
+FROM   equipment_history h
+JOIN   equipment e ON e.id = h.equipment_id
+LEFT   JOIN crews o ON o.id = h.old_crew_id
+LEFT   JOIN crews n ON n.id = h.new_crew_id
+ORDER  BY h.id DESC
+LIMIT  20`
+
 	// "AND crew_id IS NULL" is what stops two people taking the same machine
 	// at the same moment: PostgreSQL lets one update finish, then checks the
 	// condition again for the other, which finds nothing to change.
@@ -107,6 +121,14 @@ var equipmentLists = map[string]string{
 	"out":       sqlListOut,
 }
 
+// historyFunctionSQL is the function and trigger that fill the history, cut
+// out of equipment.sql so the website always shows the real thing.
+var historyFunctionSQL = func() string {
+	_, rest, _ := strings.Cut(equipmentSetupSQL, "-- website:start\n")
+	part, _, _ := strings.Cut(rest, "-- website:end")
+	return strings.TrimSpace(part)
+}()
+
 type equipmentItem struct {
 	ID           int        `json:"id"`
 	Code         string     `json:"code"`
@@ -123,6 +145,16 @@ type crew struct {
 	Name string `json:"name"`
 }
 
+// historyItem is one change: who had the machine before, and who has it now.
+type historyItem struct {
+	ID        int64     `json:"id"`
+	Code      string    `json:"code"`
+	Name      string    `json:"name"`
+	OldCrew   *string   `json:"oldCrew"` // null when it was in the yard
+	NewCrew   *string   `json:"newCrew"`
+	ChangedAt time.Time `json:"changedAt"`
+}
+
 // ranQuery describes one query that was really run, for the page to show.
 type ranQuery struct {
 	SQL    string  `json:"sql"`
@@ -132,10 +164,12 @@ type ranQuery struct {
 }
 
 type equipmentReply struct {
-	Query *ranQuery       `json:"query,omitempty"`
-	Items []equipmentItem `json:"items,omitzero"` // an empty list is still sent
-	Crews []crew          `json:"crews,omitzero"`
-	Error string          `json:"error,omitempty"`
+	Query    *ranQuery       `json:"query,omitempty"`
+	Items    []equipmentItem `json:"items,omitzero"` // an empty list is still sent
+	Crews    []crew          `json:"crews,omitzero"`
+	History  []historyItem   `json:"history,omitzero"`
+	Function string          `json:"function,omitempty"` // the SQL that fills the history
+	Error    string          `json:"error,omitempty"`
 }
 
 // equipmentDemo answers /api/equipment. db stays empty until the database
@@ -274,6 +308,24 @@ func (d *equipmentDemo) crews(ctx context.Context) ([]crew, *ranQuery, error) {
 	return crews, ran(sqlCrews, nil, int64(len(crews)), started), rows.Err()
 }
 
+func (d *equipmentDemo) history(ctx context.Context) ([]historyItem, *ranQuery, error) {
+	started := time.Now()
+	rows, err := d.db.Load().QueryContext(ctx, sqlHistory)
+	if err != nil {
+		return nil, nil, err
+	}
+	defer rows.Close()
+	history := []historyItem{}
+	for rows.Next() {
+		var h historyItem
+		if err := rows.Scan(&h.ID, &h.Code, &h.Name, &h.OldCrew, &h.NewCrew, &h.ChangedAt); err != nil {
+			return nil, nil, err
+		}
+		history = append(history, h)
+	}
+	return history, ran(sqlHistory, nil, int64(len(history)), started), rows.Err()
+}
+
 // change runs one of the UPDATE queries.
 func (d *equipmentDemo) change(ctx context.Context, query string, params ...any) (*ranQuery, error) {
 	started := time.Now()
@@ -338,6 +390,15 @@ func (d *equipmentDemo) handleCrews(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, equipmentReply{Crews: crews, Query: q})
+}
+
+func (d *equipmentDemo) handleHistory(w http.ResponseWriter, r *http.Request) {
+	history, q, err := d.history(r.Context())
+	if err != nil {
+		equipmentFailed(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, equipmentReply{History: history, Function: historyFunctionSQL, Query: q})
 }
 
 func (d *equipmentDemo) handleCheckOut(w http.ResponseWriter, r *http.Request) {

@@ -57,7 +57,7 @@ function fakeServer(broken: Broken = {}) {
   return server;
 }
 
-function renderChecks(address = '/demos') {
+function renderChecks(address = '/website-check') {
   return render(
     <MemoryRouter initialEntries={[address]}>
       <LiveChecks />
@@ -89,9 +89,9 @@ test('the box starts with stevecodeguy.com', () => {
   expect(renderChecks().getByLabelText('Website to check')).toHaveValue('stevecodeguy.com');
 });
 
-test('a shared link like /demos?url=github.com fills in that site', () => {
+test('a shared link like /website-check?url=github.com fills in that site', () => {
   fakeServer();
-  expect(renderChecks('/demos?url=github.com').getByLabelText('Website to check')).toHaveValue('github.com');
+  expect(renderChecks('/website-check?url=github.com').getByLabelText('Website to check')).toHaveValue('github.com');
 });
 
 test('nothing runs until the button is pressed', () => {

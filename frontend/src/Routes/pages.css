@@ -408,46 +408,50 @@
 
 /* ---- Demos page ---- */
 
-/* "Next demo" at the end of each demo. */
-.next-demo {
-  display: flex;
-  align-items: center;
-  gap: 6px 14px;
-  margin-top: 2.2rem;
-  padding: 18px 22px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius);
-  background: var(--paper);
-  text-decoration: none;
+/* One demo: what it is on the left, how to use it on the right. */
+.demo-doc {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 22px 56px;
+  padding: 40px 0;
+  border-top: 1px solid var(--line);
 }
 
-.next-demo:hover,
-.next-demo:focus-visible {
-  border-color: var(--gold);
+.demo-doc:first-child {
+  padding-top: 0;
+  border-top: 0;
 }
 
-.next-demo span {
-  font-family: var(--font-mono);
-  font-size: 0.85rem;
-  color: var(--gold-ink);
+.demo-doc:last-child {
+  padding-bottom: 0;
 }
 
-.next-demo b {
-  font-family: var(--font-head);
+.demo-doc h3 {
   font-size: 1.1rem;
 }
 
-.next-demo i {
-  margin-left: auto;
-  font-style: normal;
-  font-size: 1.3rem;
+.demo-doc ol {
+  margin: 0;
+  padding-left: 1.3em;
+}
+
+.demo-doc li {
+  padding: 4px 0 4px 4px;
+}
+
+.demo-doc li::marker {
+  font-weight: 600;
   color: var(--gold-ink);
 }
 
-/* Jumping to a section stops below the fixed header and the demo bar. */
-#equipment,
-#checks,
-#oauth,
+.demo-doc .demo-doc-note {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+/* Jumping to a demo stops below the fixed header and the demo bar. */
+.demo-doc,
 #games {
   scroll-margin-top: calc(var(--header-height) + var(--demo-bar-height));
 }
@@ -595,34 +599,115 @@
   margin-top: 1.4rem;
 }
 
+/* color-scheme makes the browser draw dark scroll bars. */
+.query-log,
+.history-function {
+  color-scheme: dark;
+}
+
 .query-log {
-  margin-top: 1.4rem;
+  margin-bottom: 1.4rem;
   color: rgba(255, 255, 255, 0.85);
-  box-shadow: none;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
+}
+
+/* One line only, so the box never changes height. */
+.query-log .terminal-bar span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.query-log .terminal-bar b {
+  color: var(--gold);
+}
+
+/* Two queries sit side by side; longer ones scroll inside the box. */
+.queries {
+  display: flex;
+  height: 14.8rem;
+  overflow-y: auto;
 }
 
 .query {
-  padding: 14px 18px;
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 12px 18px;
 }
 
 .query + .query {
-  border-top: 1px solid var(--line-dark);
+  border-left: 1px solid var(--line-dark);
 }
 
 .query pre {
   margin: 0;
   font: inherit;
-  overflow-x: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .query p,
 .query-none {
-  margin: 10px 0 0;
+  margin: 8px 0 0;
   color: var(--gold);
 }
 
 .query-none {
-  padding: 4px 18px 14px;
+  padding: 4px 18px;
+}
+
+/* Stay under the demo bar while the list scrolls. Not on very short screens,
+   such as a phone held sideways, where it would cover the list. */
+@media (min-height: 500px) {
+  .query-log--follow {
+    position: sticky;
+    top: calc(var(--header-height) + var(--demo-bar-height) + 8px);
+    z-index: 5;
+    /* The first shadow hides the list in the gap above the box. */
+    box-shadow: 0 -8px 0 var(--paper), 0 10px 24px rgba(0, 0, 0, 0.18);
+  }
+
+  /* When moving with the Tab key, stop rows hiding behind the box. */
+  .equipment-action .btn {
+    scroll-margin-top: 26rem;
+  }
+}
+
+/* Light up for a moment each time new SQL runs. */
+@media (prefers-reduced-motion: no-preference) {
+  .queries {
+    animation: queryRan 1.2s ease-out;
+  }
+
+  @keyframes queryRan {
+    from {
+      background: rgba(227, 166, 62, 0.4);
+    }
+  }
+}
+
+/* ---- The history in the equipment demo ---- */
+
+.history-when {
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.history-function {
+  margin-top: 1.4rem;
+  color: rgba(255, 255, 255, 0.85);
+  box-shadow: none;
+}
+
+.history-function .terminal-bar b {
+  color: var(--gold);
+}
+
+.history-function pre {
+  margin: 0;
+  padding: 14px 18px;
+  font: inherit;
+  overflow-x: auto;
 }
 
 /* On a phone each machine becomes a small block instead of a wide row. */
@@ -664,6 +749,15 @@
     grid-row: 1 / span 3;
   }
 
+  .history-when {
+    grid-column: 1;
+    font-size: 0.88rem;
+  }
+
+  .history-function pre {
+    font-size: 0.76rem;
+  }
+
   .equipment-action .btn,
   .equipment-filter,
   .equipment-crew select {
@@ -681,16 +775,33 @@
     font-size: 0.88rem;
   }
 
-  .equipment-message a {
-    display: inline-block;
-    padding: 12px 0;
+  /* The queries go one under the other, in a shorter box. */
+  .queries {
+    display: block;
+    height: 10.5rem;
+    font-size: 0.76rem;
+    line-height: 1.5;
   }
 
-  /* Long lines of SQL wrap instead of running off the side. */
-  .query pre {
-    font-size: 0.78rem;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
+  .query-log .terminal-bar {
+    padding: 9px 14px;
+  }
+
+  .query-log .terminal-bar i {
+    display: none;
+  }
+
+  .query-log .terminal-bar span {
+    margin-left: 0;
+  }
+
+  .query {
+    padding: 9px 14px;
+  }
+
+  .query + .query {
+    border-top: 1px solid var(--line-dark);
+    border-left: 0;
   }
 }
 

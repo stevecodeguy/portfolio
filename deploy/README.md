@@ -11,7 +11,7 @@ internet ──HTTPS──▶ caddy container ──┬─ /api/*, /hooks/*  ─
 
 - **caddy** (`ghcr.io/stevecodeguy/portfolio`): HTTPS, the built React site, and passing backend paths to Go.
 - **server** (`ghcr.io/stevecodeguy/portfolio-server`): the Go program in `server/`. It has no open ports; only Caddy can reach it.
-- **db** (`postgres:17-alpine`): made-up data for the equipment demo at `/demos#equipment`. Only the Go server can reach it. If it stops, only that demo stops; the site and incoming email carry on.
+- **db** (`postgres:17-alpine`): made-up data for the equipment demo at `/postgres`. Only the Go server can reach it. If it stops, only that demo stops; the site and incoming email carry on.
 
 ## How a deploy works
 

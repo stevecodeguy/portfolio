@@ -1,4 +1,4 @@
-import { render, fireEvent, waitFor, within, type RenderResult } from '@testing-library/react';
+import { render, fireEvent, within, type RenderResult } from '@testing-library/react';
 
 import App from './App';
 import { find } from './test-helpers';
@@ -53,26 +53,35 @@ test('clicking "Contact" in the menu goes to the contact page', () => {
   expect(pageHeading(screen)).toHaveTextContent('Get in touch');
 });
 
-test('the Demos page has the equipment board, the checker, the sign-in demo and the games', () => {
+test('the Demos page explains each demo and links to its page', () => {
   const screen = visit('/demos');
   expect(pageHeading(screen)).toHaveTextContent('Demos');
-  const { container } = screen;
-  expect(within(find(container, '#equipment')).getByLabelText('Check out as')).toBeInTheDocument();
-  expect(within(find(container, '#checks')).getByLabelText('Website to check')).toBeInTheDocument();
-  expect(within(find(container, '#oauth')).getByText('Try the sign-in')).toHaveAttribute('href', '/sign-in');
-  expect(container.querySelector('#games')).toBeInTheDocument();
+  const demos = [...screen.container.querySelectorAll<HTMLElement>('.demo-doc')];
+  expect(demos.map((d) => find(d, 'a.btn').getAttribute('href'))).toEqual(['/website-check', '/postgres', '/sign-in']);
+  demos.forEach((d) => expect(d.querySelectorAll('ol li').length).toBeGreaterThanOrEqual(3));
+  // Old links like /demos#equipment still land on that demo.
+  expect(demos.map((d) => d.id)).toEqual(['checks', 'equipment', 'oauth']);
+  expect(screen.container.querySelector('#games')).toBeInTheDocument();
 });
 
-test('a bar that stays on screen names every demo and leads to each one', () => {
-  const { container } = visit('/demos#equipment');
-  const links = within(find(container, '#demo-bar')).getAllByRole('link');
-  expect(links.map((a) => a.textContent)).toEqual(['Website check', 'Equipment', 'Sign-in', 'Games']);
-  // The bar lists the demos in the same order as the page does.
-  const onPage = [...container.querySelectorAll('section[id]')].map((s) => s.id).filter((id) => id !== 'queries');
-  expect(links.map((a) => a.getAttribute('href')?.split('#')[1])).toEqual(onPage);
-  links.forEach((a) => {
-    const id = a.getAttribute('href')?.split('#')[1];
-    expect(container.querySelector(`section#${id}`)).not.toBeNull();
+test('the website checker and the Postgres example have their own pages', () => {
+  const checker = visit('/website-check');
+  expect(pageHeading(checker)).toHaveTextContent('Check any website');
+  expect(checker.getByLabelText('Website to check')).toBeInTheDocument();
+  checker.unmount();
+  const postgres = visit('/postgres');
+  expect(pageHeading(postgres)).toHaveTextContent('Postgres Example');
+  expect(postgres.getByLabelText('Check out as')).toBeInTheDocument();
+});
+
+test('a bar on every demo page leads to all the others', () => {
+  ['/demos', '/website-check', '/postgres', '/sign-in'].forEach((path) => {
+    const screen = visit(path);
+    const bar = find(screen.container, '.demo-bar');
+    const links = within(bar).getAllByRole('link');
+    expect(links.map((a) => a.textContent)).toEqual(['All demos', 'Website check', 'Postgres', 'OAuth']);
+    expect(find(bar, '[aria-current="page"]')).toHaveAttribute('href', path);
+    screen.unmount();
   });
 });
 
@@ -87,7 +96,7 @@ test('the menu shows the main pages, and no longer Projects or Live checks', () 
 });
 
 test('old addresses go to the Demos page', () => {
-  ['/projects', '/work', '/project/pizza', '/project/grappling', '/project/vulcan', '/checks'].forEach((old) => {
+  ['/projects', '/work', '/project/pizza', '/project/grappling', '/project/vulcan'].forEach((old) => {
     const screen = visit(old);
     expect(window.location.pathname).toBe('/demos');
     expect(screen.container).not.toHaveTextContent(/pizz|grappling|vulcan/i);
@@ -95,11 +104,13 @@ test('old addresses go to the Demos page', () => {
   });
 });
 
-test('a shared /checks?url= link keeps its website', () => {
-  const screen = visit('/checks?url=github.com');
-  expect(window.location.pathname).toBe('/demos');
-  expect(screen.getByLabelText('Website to check')).toHaveValue('github.com');
-  expect(scrolledTo).toEqual(['checks']);
+test('old links to the website checker keep the website', () => {
+  ['/checks?url=github.com', '/demos?url=github.com#checks'].forEach((old) => {
+    const screen = visit(old);
+    expect(window.location.pathname).toBe('/website-check');
+    expect(screen.getByLabelText('Website to check')).toHaveValue('github.com');
+    screen.unmount();
+  });
 });
 
 test('the AI review page shows real bugs, each with a link to the proof', () => {
@@ -112,11 +123,9 @@ test('the AI review page shows real bugs, each with a link to the proof', () => 
   });
 });
 
-test('a link to a lower section still lands there after the equipment list loads', async () => {
-  vi.stubGlobal('fetch', async () => ({ json: async () => ({ items: [], crews: [] }) }));
+test('a link to a lower section lands there', () => {
   visit('/demos#games');
   expect(scrolledTo).toEqual(['games']);
-  await waitFor(() => expect(scrolledTo).toEqual(['games', 'games']));
 });
 
 test('old links to the case study go to its own page', () => {
@@ -130,7 +139,7 @@ test('old links to the case study go to its own page', () => {
 
 test('the home page leads to each demo', () => {
   const cards = [...visit('/').container.querySelectorAll('.demo-card')];
-  expect(cards.map((a) => a.getAttribute('href'))).toEqual(['/demos#checks', '/demos#equipment', '/sign-in']);
+  expect(cards.map((a) => a.getAttribute('href'))).toEqual(['/sign-in', '/website-check', '/postgres']);
 });
 
 test('the résumé can be read on the page and downloaded', () => {
@@ -143,7 +152,7 @@ test('the résumé can be read on the page and downloaded', () => {
 });
 
 test('no page is a dead end: each one offers a next page and a way to get in touch', () => {
-  ['/demos', '/case-study', '/ai-review', '/skills', '/resume', '/sign-in'].forEach((path) => {
+  ['/demos', '/website-check', '/postgres', '/case-study', '/ai-review', '/skills', '/resume', '/sign-in'].forEach((path) => {
     const screen = visit(path);
     const links = within(find(screen.container, '.next-step')).getAllByRole('link').map((a) => a.getAttribute('href'));
     expect(links).toHaveLength(2);

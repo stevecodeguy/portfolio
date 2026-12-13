@@ -44,6 +44,14 @@ export type Equipment = {
   overdue: boolean;
 };
 export type Crew = { id: number; name: string };
+export type HistoryItem = {
+  id: number;
+  code: string;
+  name: string;
+  oldCrew: string | null; // null when it was in the yard
+  newCrew: string | null;
+  changedAt: string;
+};
 export type RanQuery = {
   sql: string;
   params: (string | number | boolean | null)[]; // the values for $1, $2, ... in order
@@ -53,6 +61,8 @@ export type RanQuery = {
 export type EquipmentReply = {
   items?: Equipment[];
   crews?: Crew[];
+  history?: HistoryItem[];
+  function?: string; // the SQL that fills the history
   query?: RanQuery;
   error?: string;
 };

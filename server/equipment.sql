@@ -1,4 +1,4 @@
--- The made-up equipment database behind the demo at /demos#equipment.
+-- The made-up equipment database behind the demo at /postgres.
 --
 -- The Go server runs this file as the database's admin user every time it
 -- starts (see equipment.go). It throws the old tables away and builds them
@@ -8,7 +8,7 @@
 -- every afternoon, because the server's clock is on UTC (world time).
 SET timezone = 'America/Vancouver';
 
-DROP TABLE IF EXISTS equipment, crews;
+DROP TABLE IF EXISTS equipment_history, equipment, crews;
 
 CREATE TABLE crews (
     id   int  PRIMARY KEY,
@@ -65,9 +65,55 @@ SET    crew_id        = start_crew_id,
        checked_out_at = now() - start_days_out * interval '1 day',
        due_back       = CURRENT_DATE + start_due_in;
 
+-- Who had each machine before and after every change. An empty crew means it
+-- was in the yard.
+CREATE TABLE equipment_history (
+    id           bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    equipment_id int NOT NULL REFERENCES equipment (id),
+    old_crew_id  int REFERENCES crews (id),
+    new_crew_id  int REFERENCES crews (id),
+    changed_at   timestamptz NOT NULL DEFAULT now()
+);
+
+-- The website shows the part between the next line and "website:end".
+-- website:start
+CREATE OR REPLACE FUNCTION save_equipment_history()
+RETURNS trigger
+LANGUAGE plpgsql
+-- Runs as the admin user, so the website can't write history itself.
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+    new_id bigint;
+BEGIN
+    INSERT INTO equipment_history (equipment_id, old_crew_id, new_crew_id)
+    VALUES (NEW.id, OLD.crew_id, NEW.crew_id)
+    RETURNING id INTO new_id;
+
+    -- Keep the newest 100 changes. SKIP LOCKED: if someone else is
+    -- already deleting a row, leave it to them instead of waiting.
+    DELETE FROM equipment_history
+    WHERE id IN (
+        SELECT id FROM equipment_history
+        WHERE  id <= new_id - 100
+        FOR UPDATE SKIP LOCKED
+    );
+    RETURN NULL;
+END
+$$;
+
+-- Run it each time a machine changes hands.
+CREATE TRIGGER equipment_changed
+AFTER UPDATE ON equipment
+FOR EACH ROW
+WHEN (OLD.crew_id IS DISTINCT FROM NEW.crew_id)
+EXECUTE FUNCTION save_equipment_history();
+-- website:end
+
 -- The website does not use the admin user. It uses "equipment_app", which
--- may read both tables and change only the three check-out columns. It can't
--- add, delete or rename anything. Go sets a new random password for it at
+-- may read all three tables and change only the three check-out columns. It
+-- can't add, delete or rename anything, or touch the history. Go sets a new random password for it at
 -- every start.
 DO $$
 BEGIN
@@ -78,5 +124,5 @@ END
 $$;
 ALTER ROLE equipment_app SET statement_timeout = '3s';
 ALTER ROLE equipment_app SET timezone = 'America/Vancouver';
-GRANT SELECT ON crews, equipment TO equipment_app;
+GRANT SELECT ON crews, equipment, equipment_history TO equipment_app;
 GRANT UPDATE (crew_id, checked_out_at, due_back) ON equipment TO equipment_app;

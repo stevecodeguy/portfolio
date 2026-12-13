@@ -140,17 +140,30 @@ rows() { # how many machines are in a list: all, available or out
 curl -fsS "$BASE/api/equipment?show=out" | grep -q '"sql":"SELECT e.id' || fail "the reply should include the query"
 curl -fsS "$BASE/api/equipment/crews" | grep -q 'Paving Crew A' || fail "crew list"
 
+history() { # runs SQL about the history as the admin user
+  docker exec smoke-db psql -U postgres -d equipment -Atc "$1"
+}
+curl -fsS "$BASE/api/equipment/history" | grep -q '"history":\[\]' || fail "the history should start empty"
+
 # Machine 2 is free. Ten people ask for it at once: exactly one may get it.
 race="$(for i in 1 2 3 4 5 6 7 8 9 10; do post 2/checkout '{"crew":1}' | tail -n 1 & done; wait)"
 [ "$(echo "$race" | grep -c 200)" -eq 1 ] && [ "$(echo "$race" | grep -c 409)" -eq 9 ] \
   || fail "ten check-outs at once should give one 200 and nine 409s, got: $(echo $race)"
 [ "$(rows out)" -eq 6 ] || fail "the check-out was not saved"
+# Ten asked and one got it, so the history function must have saved one row.
+[ "$(history "SELECT equipment_id, old_crew_id, new_crew_id FROM equipment_history")" = "2||1" ] \
+  || fail "the check-out should be in the history once"
 # Due three days from today, where today is the date in BC.
 due="$(docker exec smoke-db psql -U postgres -d equipment -Atc \
   "SELECT due_back = (now() AT TIME ZONE 'America/Vancouver')::date + 3 FROM equipment WHERE id = 2")"
 [ "$due" = t ] || fail "the due date should be three days from today in BC"
 post 2/return | tail -n 1 | grep -q 200 || fail "return"
 post 2/return | tail -n 1 | grep -q 409 || fail "returning twice should be refused"
+[ "$(history "SELECT old_crew_id, new_crew_id FROM equipment_history ORDER BY id")" = "$(printf '|1\n1|')" ] \
+  || fail "the return should be in the history once"
+curl -fsS "$BASE/api/equipment/history" | grep -q '"code":"PV-02","name":"Wheeled asphalt paver","oldCrew":"Paving Crew A","newCrew":null' \
+  || fail "the history reply should start with the return"
+curl -fsS "$BASE/api/equipment/history" | grep -q 'CREATE OR REPLACE FUNCTION' || fail "the history reply should include the function"
 post 2/checkout '{"crew":99}' | tail -n 1 | grep -q 400 || fail "unknown crew should be refused"
 # SQL typed where a number belongs must be refused, and change nothing.
 post '2%20OR%201=1/return' | tail -n 1 | grep -q 400 || fail "SQL in the id should be refused"
@@ -160,17 +173,26 @@ post reset | tail -n 1 | grep -q 200 || fail "reset"
 [ "$(rows out)" -eq 5 ] || fail "reset should go back to 5 out"
 echo "ok: equipment check-out, return, reset, and ten at once"
 
+# 150 more changes: the history must stop at 100 rows.
+history "DO \$\$ BEGIN FOR i IN 1..75 LOOP
+  UPDATE equipment SET crew_id = 1, checked_out_at = now(), due_back = CURRENT_DATE WHERE id = 2;
+  UPDATE equipment SET crew_id = NULL, checked_out_at = NULL, due_back = NULL WHERE id = 2;
+END LOOP; END \$\$" >/dev/null
+[ "$(history "SELECT count(*) FROM equipment_history")" -eq 100 ] || fail "the history should keep 100 rows"
+echo "ok: every change is in the history, which stops at 100 rows"
+
 # The website's database user must not be able to do more than the demo needs.
 # First prove this way of asking works at all, with something it may do.
 docker exec smoke-db psql -U postgres -d equipment -q -v ON_ERROR_STOP=1 \
   -c "SET ROLE equipment_app" -c "SELECT count(*) FROM equipment" >/dev/null || fail "the website's database user can't read"
-for sql in "DELETE FROM equipment" "DROP TABLE equipment" "UPDATE equipment SET name = 'x'" "INSERT INTO crews VALUES (9, 'x')" "CREATE TABLE x (a int)"; do
+for sql in "DELETE FROM equipment" "DROP TABLE equipment" "UPDATE equipment SET name = 'x'" "INSERT INTO crews VALUES (9, 'x')" "CREATE TABLE x (a int)" \
+  "INSERT INTO equipment_history (equipment_id) VALUES (1)" "DELETE FROM equipment_history" "UPDATE equipment_history SET new_crew_id = 1"; do
   if docker exec smoke-db psql -U postgres -d equipment -q -v ON_ERROR_STOP=1 \
     -c "SET ROLE equipment_app" -c "$sql" >/dev/null 2>&1; then
     fail "the website's database user was allowed to run: $sql"
   fi
 done
-echo "ok: the website's database user can't delete, drop, rename or add"
+echo "ok: the website's database user can't delete, drop, rename, add or edit the history"
 
 code="$(curl -s -o /dev/null -w '%{http_code}' -X POST -d '{}' "$BASE/hooks/mail")"
 [ "$code" = 401 ] || fail "unsigned webhook got $code, want 401"

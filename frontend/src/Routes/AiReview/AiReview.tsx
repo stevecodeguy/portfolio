@@ -41,7 +41,7 @@ export default function AiReview() {
         </div>
       </section>
 
-      <NextStep title='Test the server yourself' to='/demos#checks' label='Run the checks' />
+      <NextStep title='Test the server yourself' to='/website-check' label='Run the checks' />
     </>
   );
 }

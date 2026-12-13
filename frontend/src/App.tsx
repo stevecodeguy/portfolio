@@ -11,6 +11,8 @@ import Demos from './Routes/Demos/Demos';
 import AiReview from './Routes/AiReview/AiReview';
 import Resume from './Routes/Resume/Resume';
 import SignIn from './Routes/SignIn/SignIn';
+import WebsiteCheck from './Routes/WebsiteCheck/WebsiteCheck';
+import Postgres from './Routes/Postgres/Postgres';
 import NotFound from './Routes/NotFound/NotFound';
 
 import './Routes/pages.css';
@@ -30,10 +32,10 @@ function ScrollToPlace() {
   return null;
 }
 
-// Old /checks?url=... links: keep the website, and open at the checker.
+// Old /checks?url=... links: keep the website that was typed in.
 function OldChecksLink() {
   const { search } = useLocation();
-  return <Navigate replace to={{ pathname: '/demos', search, hash: '#checks' }} />;
+  return <Navigate replace to={`/website-check${search}`} />;
 }
 
 export default function App() {
@@ -45,6 +47,8 @@ export default function App() {
         <Routes>
           <Route path='/' element={<Home />} />
           <Route path='/demos' element={<Demos />} />
+          <Route path='/website-check' element={<WebsiteCheck />} />
+          <Route path='/postgres' element={<Postgres />} />
           <Route path='/case-study' element={<CaseStudy />} />
           <Route path='/ai-review' element={<AiReview />} />
           <Route path='/skills' element={<Skills />} />

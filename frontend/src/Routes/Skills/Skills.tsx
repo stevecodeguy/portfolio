@@ -18,7 +18,7 @@ const groups = [
   },
   {
     title: 'DevOps & hosting',
-    items: ['Docker & Docker Compose', 'GitHub Actions (CI/CD)', 'Ubuntu servers (DigitalOcean)', 'CachyOS / Arch desktop', 'Caddy web server', 'SSH & firewall hardening', 'DNS & email setup'],
+    items: ['Docker & Docker Compose', 'GitHub Actions (CI/CD)', 'Ubuntu servers (DigitalOcean)', 'CachyOS / Arch desktop', 'NGINX', 'Caddy web server', 'SSH & firewall hardening', 'DNS & email setup'],
   },
   {
     title: 'Quality & security',

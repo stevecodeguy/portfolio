@@ -24,6 +24,7 @@ func TestEquipmentWithoutDatabase(t *testing.T) {
 	for _, c := range []struct{ method, path string }{
 		{"GET", "/api/equipment"},
 		{"GET", "/api/equipment/crews"},
+		{"GET", "/api/equipment/history"},
 		{"POST", "/api/equipment/1/checkout"},
 		{"POST", "/api/equipment/1/return"},
 		{"POST", "/api/equipment/reset"},
@@ -58,6 +59,15 @@ func TestEquipmentChangesNeedPost(t *testing.T) {
 	res.Body.Close()
 	if res.StatusCode != http.StatusMethodNotAllowed {
 		t.Errorf("GET on checkout: got %d, want 405", res.StatusCode)
+	}
+}
+
+// The website shows this part of equipment.sql. If the markers around it are
+// lost, it would show nothing.
+func TestHistoryFunctionIsFound(t *testing.T) {
+	if !strings.HasPrefix(historyFunctionSQL, "CREATE OR REPLACE FUNCTION save_equipment_history()") ||
+		!strings.HasSuffix(historyFunctionSQL, "EXECUTE FUNCTION save_equipment_history();") {
+		t.Errorf("got the wrong part of equipment.sql:\n%s", historyFunctionSQL)
 	}
 }
 

@@ -42,11 +42,11 @@ import (
 
 const (
 	maxConcurrentScans = 3
-	scansPerVisitor    = 10
-	scanWindow         = 10 * time.Minute
+	scansPerVisitor    = 10               // the website shows this limit;
+	scanWindow         = 10 * time.Minute // change WebsiteCheck.tsx too
 	scanTimeout        = 25 * time.Second
 	maxScanRead        = 1 << 20 // 1 MB
-	userAgent          = "stevecodeguy-site-check/1.0 (+https://stevecodeguy.com/demos)"
+	userAgent          = "stevecodeguy-site-check/1.0 (+https://stevecodeguy.com/website-check)"
 )
 
 // errBlocked means a connection was refused because the address is not a

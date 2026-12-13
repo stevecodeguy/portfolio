@@ -154,6 +154,7 @@ func newMux(hook *mailHook, scan *scanner, auth *githubAuth, equipment *equipmen
 	mux.HandleFunc("GET /api/auth/status", auth.handleStatus)
 	mux.HandleFunc("GET /api/equipment", equipment.guard(equipment.handleList))
 	mux.HandleFunc("GET /api/equipment/crews", equipment.guard(equipment.handleCrews))
+	mux.HandleFunc("GET /api/equipment/history", equipment.guard(equipment.handleHistory))
 	mux.HandleFunc("POST /api/equipment/{id}/checkout", equipment.guard(equipment.handleCheckOut))
 	mux.HandleFunc("POST /api/equipment/{id}/return", equipment.guard(equipment.handleReturn))
 	mux.HandleFunc("POST /api/equipment/reset", equipment.guard(equipment.handleReset))

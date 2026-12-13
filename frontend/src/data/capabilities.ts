@@ -9,9 +9,9 @@ const repo = 'https://github.com/stevecodeguy/portfolio';
 const capabilities: { title: string; text: string; proof: Link[] }[] = [
   {
     title: 'Web apps in Docker',
-    text: 'Front end, back end and database, usually with React and Next.js.',
+    text: 'Front end, back end and database, usually with React, Next.js, Postgres and NGINX.',
     proof: [
-      { label: 'PostgreSQL demo', url: '/demos#equipment' },
+      { label: 'PostgreSQL demo', url: '/postgres' },
       { label: 'Compose file', url: `${repo}/blob/master/deploy/docker-compose.yml` },
     ],
   },
@@ -25,7 +25,7 @@ const capabilities: { title: string; text: string; proof: Link[] }[] = [
     text: 'Each change is tested, built and deployed automatically. If a test fails, it doesn’t go live.',
     proof: [
       { label: 'Pipeline file', url: `${repo}/blob/master/.github/workflows/deploy.yml` },
-      { label: 'Trial run script', url: `${repo}/blob/master/deploy/smoke-test.sh` },
+      { label: 'Smoke test', url: `${repo}/blob/master/deploy/smoke-test.sh` },
     ],
   },
   {

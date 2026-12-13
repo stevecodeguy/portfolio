@@ -25,7 +25,7 @@ export const site: Site = {
     'SSH keys only, a firewall, and no secrets in git',
   ],
   moreHighlights: [
-    'Equipment demo on PostgreSQL',
+    'Equipment demo on PostgreSQL, with a trigger that saves every change',
     'Sign in with GitHub, using OAuth 2.0 and JWT',
     'Website checker',
     'Built with Claude Code',
@@ -63,8 +63,11 @@ export const games: { slug: string; name: string; summary: string; links: Link[]
   {
     slug: 'javastroids',
     name: 'JavaStroids',
-    summary: 'My first game, a space shooter like Asteroids.',
-    links: [{ label: 'Code', url: 'https://github.com/stevecodeguy/JavaStroids' }],
+    summary: 'My first game, a space shooter like Asteroids, made while going through BCIT. Needs a keyboard.',
+    links: [
+      { label: 'Play', url: 'https://stevecodeguy.github.io/JavaStroids/' },
+      { label: 'Code', url: 'https://github.com/stevecodeguy/JavaStroids' },
+    ],
   },
 ];
 

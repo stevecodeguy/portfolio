@@ -58,7 +58,7 @@ export default function Home() {
             </h1>
             <p className='lead'>
               Full-stack developer in Chilliwack, BC. I work with Next.js,
-              React, Node.js, PostgreSQL, Docker, NGINX and GitHub Actions. I use
+              React, Node.js, REST APIs, PostgreSQL, Docker, NGINX and GitHub Actions. I use
               AI to help write code, and nothing goes live until it’s tested and
               approved.
             </p>

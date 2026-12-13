@@ -18,7 +18,7 @@ type Site = {
 export const site: Site = {
   name: 'stevecodeguy.com',
   summary:
-    'A React front end, a Go back end and a PostgreSQL database. It runs in Docker on a self-managed Linux server.',
+    'A React front end, a Go back end and a PostgreSQL database. It runs in Docker on a self-managed Ubuntu Linux server.',
   highlights: [
     'GitHub Actions tests, builds and deploys it',
     'Custom Go code receives email and saves the attachments',
@@ -38,7 +38,8 @@ export const site: Site = {
     },
     {
       heading: 'Security',
-      text: 'The server only saves email signed with a secret key. Attachment names are cleaned first. The Go program doesn’t run as root, and the deploy key can only run one script.',
+      text:
+        'Email comes in through a public web address, so anyone could try to send fake mail to it. Each real email carries a secret code that only the server and the email provider know. Anything without it is thrown away. Attachment names are cleaned so files can’t be saved outside their folder. The server program has no admin rights, and GitHub can only use its login to deploy the site.',
     },
   ],
   tags: ['Go', 'PostgreSQL', 'Docker', 'GitHub Actions', 'Linux', 'Caddy', 'React', 'TypeScript'],

@@ -100,6 +100,14 @@ body {
 main {
   flex: 1;
   padding-top: var(--header-height); /* room for the fixed header */
+  display: flex;
+  flex-direction: column;
+}
+
+/* On a page shorter than the screen, the "next" band grows down to the footer,
+   so there is no empty gap between them. */
+main > .next-step {
+  flex-grow: 1;
 }
 
 h1,

@@ -23,7 +23,8 @@ export default function Resume() {
         </div>
       </section>
 
-      <NextStep title='Try the demos' to='/demos' label='Go to demos' />
+      {/* Light, because on phones it comes right after the dark heading. */}
+      <NextStep title='Try the demos' to='/demos' label='Go to demos' light />
     </>
   );
 }

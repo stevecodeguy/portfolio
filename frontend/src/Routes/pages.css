@@ -998,6 +998,13 @@
   gap: 18px;
 }
 
+/* Narrow screens: the links go under the text for every game, long or short. */
+@media (max-width: 960px) {
+  .game-list li > div {
+    flex-basis: 100%;
+  }
+}
+
 /* ---- Sign in with GitHub demo ---- */
 .sign-in {
   display: grid;

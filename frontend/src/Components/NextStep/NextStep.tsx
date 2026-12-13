@@ -1,12 +1,13 @@
 import { Link } from 'react-router';
 
-type Props = { title: string; to: string; label: string };
+// "light" is for pages where the band would touch another dark part.
+type Props = { title: string; to: string; label: string; light?: boolean };
 
 // The band at the bottom of a page: where to go next, or how to get in
 // touch. Without it, a visitor who reads to the end has nowhere to go.
-export default function NextStep({ title, to, label }: Props) {
+export default function NextStep({ title, to, label, light = false }: Props) {
   return (
-    <section className='next-step section--dark' aria-label='Next'>
+    <section className={light ? 'next-step' : 'next-step section--dark'} aria-label='Next'>
       <div className='container next-step-inner'>
         <div>
           <span className='label'>next</span>

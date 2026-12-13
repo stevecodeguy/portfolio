@@ -180,6 +180,18 @@ test('home page shows what I can do, each with links to real code', () => {
   expect(proofLinks.length).toBeGreaterThanOrEqual(6);
 });
 
+test('the home page shows work experience before the demos', () => {
+  const headings = [...visit('/').container.querySelectorAll('h2')].map((h) => h.textContent);
+  expect(headings.slice(0, 2)).toEqual(['Work experience', 'Try the demos']);
+});
+
+test('the Skills page keeps work skills apart from personal projects', () => {
+  const [work, personal] = visit('/skills').container.querySelectorAll('.skill-grid');
+  expect(work).toHaveTextContent('PostgreSQL');
+  expect(work).not.toHaveTextContent('Odin');
+  expect(personal).toHaveTextContent('Odin');
+});
+
 test('the games list links to the page with more games', () => {
   const games = find(visit('/demos').container, '.game-list');
   expect(games).toHaveTextContent('Worm Arcade');

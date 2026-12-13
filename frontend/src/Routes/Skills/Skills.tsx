@@ -2,33 +2,52 @@ import NextStep from '../../Components/NextStep/NextStep';
 import PageHeader from '../../Components/PageHeader/PageHeader';
 import TagList from '../../Components/TagList/TagList';
 
-// Only list things there is real work to point to.
-const groups = [
-  {
-    title: 'Languages',
-    items: ['JavaScript', 'TypeScript', 'Go', 'Dart', 'Odin', 'SQL', 'HTML & CSS', 'PHP'],
-  },
-  {
-    title: 'Front end',
-    items: ['React', 'Next.js', 'Flutter', 'HTML Canvas', 'Sass', 'WordPress'],
-  },
-  {
-    title: 'Back end & data',
-    items: ['Go standard library', 'Node.js', 'Express', 'Serverpod', 'REST APIs', 'PostgreSQL', 'MySQL', 'MongoDB'],
-  },
+type Group = { title: string; items: string[] };
+
+// These two lists must match the résumé: what's used at work, and what has
+// only been used in personal projects or tried out.
+const atWork: Group[] = [
+  { title: 'Languages', items: ['TypeScript', 'JavaScript', 'SQL', 'PHP', 'Bash', 'PowerShell', 'HTML & CSS'] },
+  { title: 'Web apps', items: ['Next.js', 'React', 'Node.js', 'REST APIs', 'PostgreSQL'] },
   {
     title: 'DevOps & hosting',
-    items: ['Docker & Docker Compose', 'GitHub Actions (CI/CD)', 'Ubuntu servers (DigitalOcean)', 'CachyOS / Arch desktop', 'NGINX', 'Caddy web server', 'SSH & firewall hardening', 'DNS & email setup'],
+    items: ['Docker & Docker Compose', 'GitHub Actions (CI/CD)', 'Linux servers', 'NGINX', 'Cloudflare', 'DigitalOcean'],
   },
   {
-    title: 'Quality & security',
-    items: ['Automated tests (Go, Vitest)', 'Full app test before every deploy', 'Code review', 'Signed webhooks (HMAC)', 'OAuth 2.0 sign-in with PKCE', 'JWT sessions', 'Secrets kept out of git'],
+    title: 'Testing & monitoring',
+    items: ['Vitest', 'Jest', 'Cypress', 'OpenTelemetry', 'Prometheus', 'Grafana', 'Jaeger', 'Metabase'],
+  },
+  {
+    title: 'Security',
+    items: ['SMS one-time login codes', 'NextAuth', 'API keys', 'Security patching (CVEs)', 'Deploy script audits'],
   },
   {
     title: 'Ways of working',
-    items: ['AI coding assistants (Claude Code)', 'Git & GitHub pull requests', 'Plain-language docs'],
+    items: ['Git & GitHub pull requests', 'Code review', 'AI coding assistants (Claude Code)', 'Training and guides for staff'],
   },
 ];
+
+const tried: Group[] = [
+  {
+    title: 'This site',
+    items: ['Go', 'Caddy', 'OAuth 2.0 with PKCE', 'JWT sessions', 'Signed webhooks (HMAC)', 'DNS & email setup'],
+  },
+  { title: 'Games and apps', items: ['Odin', 'Flutter & Dart', 'Serverpod', 'HTML Canvas', 'React Native'] },
+  { title: 'Also tried', items: ['Python', 'C / C++', 'MongoDB', 'MySQL', 'Express', 'WordPress'] },
+];
+
+function Groups({ groups }: { groups: Group[] }) {
+  return (
+    <div className='skill-grid'>
+      {groups.map((g) => (
+        <div key={g.title} className='skill-box'>
+          <h3>{g.title}</h3>
+          <TagList tags={g.items} />
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export default function Skills() {
   return (
@@ -38,16 +57,16 @@ export default function Skills() {
       </PageHeader>
 
       <section className='section'>
-        <div className='container skill-grid'>
-          {groups.map((g, i) => (
-            <div key={g.title} className='skill-box'>
-              <h3>
-                <span>{String(i + 1).padStart(2, '0')}</span>
-                {g.title}
-              </h3>
-              <TagList tags={g.items} />
-            </div>
-          ))}
+        <div className='container'>
+          <h2>Used at work</h2>
+          <Groups groups={atWork} />
+        </div>
+      </section>
+
+      <section className='section section--soft'>
+        <div className='container'>
+          <h2>Personal projects</h2>
+          <Groups groups={tried} />
         </div>
       </section>
 

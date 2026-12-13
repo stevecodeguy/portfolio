@@ -72,7 +72,7 @@ export const games: { slug: string; name: string; summary: string; links: Link[]
   {
     slug: 'javastroids2',
     name: 'Javastroids2',
-    summary: 'JavaStroids, fixed with AI in a single prompt for mobile play and code cleanup.',
+    summary: 'JavaStroids, reworked with AI for mobile play and code cleanup.',
     links: [
       { label: 'Play', url: 'https://stevecodeguy.github.io/javastroids2/' },
       { label: 'Code', url: 'https://github.com/stevecodeguy/javastroids2' },

@@ -148,7 +148,7 @@ test('the résumé can be read on the page and downloaded', () => {
   expect(screen.getByTitle('Steve Gilkes’s résumé')).toHaveAttribute('src', '/resume.pdf');
   const download = screen.getByText('Download PDF');
   expect(download).toHaveAttribute('href', '/resume.pdf');
-  expect(download).toHaveAttribute('download', 'Steve-Gilkes-Resume.pdf');
+  expect(download).toHaveAttribute('download', 'Steve Gilkes - Software Developer Resume.pdf');
 });
 
 test('no page is a dead end: each one offers a next page and a way to get in touch', () => {
@@ -184,6 +184,7 @@ test('the games list links to the page with more games', () => {
   const games = find(visit('/demos').container, '.game-list');
   expect(games).toHaveTextContent('Worm Arcade');
   expect(games).toHaveTextContent('JavaStroids');
+  expect(games).toHaveTextContent('Javastroids2');
   expect(within(games).getByText('Play more HTML games')).toHaveAttribute(
     'href',
     'https://stevecodeguy.github.io/html-games-arcade/',

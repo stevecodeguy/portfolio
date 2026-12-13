@@ -46,6 +46,9 @@
 	# this site's own résumé page. It may not load anything itself.
 	@resume path /resume.pdf
 	header @resume X-Frame-Options "SAMEORIGIN"
+	# The name it gets when someone saves it from the browser's PDF viewer.
+	# "inline" means: show it on the page, don't download it straight away.
+	header @resume Content-Disposition "inline; filename=\"Steve Gilkes - Software Developer Resume.pdf\""
 	header @resume Content-Security-Policy "default-src 'none'; frame-ancestors 'self'"
 
 	# ---- Backend: these paths go to the Go program ----

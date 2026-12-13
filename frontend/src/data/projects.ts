@@ -69,6 +69,15 @@ export const games: { slug: string; name: string; summary: string; links: Link[]
       { label: 'Code', url: 'https://github.com/stevecodeguy/JavaStroids' },
     ],
   },
+  {
+    slug: 'javastroids2',
+    name: 'Javastroids2',
+    summary: 'JavaStroids, fixed with AI in a single prompt for mobile play and code cleanup.',
+    links: [
+      { label: 'Play', url: 'https://stevecodeguy.github.io/javastroids2/' },
+      { label: 'Code', url: 'https://github.com/stevecodeguy/javastroids2' },
+    ],
+  },
 ];
 
 // A page with more playable games; linked under the Games list.

@@ -10,7 +10,7 @@ export default function Resume() {
       <PageHeader label='experience' title='Résumé'>
         Full-stack developer in Chilliwack, BC.
         <div className='btn-row'>
-          <a href={FILE} download='Steve-Gilkes-Resume.pdf' className='btn btn--solid'>Download PDF</a>
+          <a href={FILE} download='Steve Gilkes - Software Developer Resume.pdf' className='btn btn--solid'>Download PDF</a>
           <a href={FILE} target='_blank' rel='noreferrer' className='btn btn--ghost'>Open in a new tab</a>
         </div>
       </PageHeader>

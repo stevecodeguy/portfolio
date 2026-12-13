@@ -7,15 +7,16 @@ type Group = { title: string; items: string[] };
 // These two lists must match the résumé: what's used at work, and what has
 // only been used in personal projects or tried out.
 const atWork: Group[] = [
-  { title: 'Languages', items: ['TypeScript', 'JavaScript', 'SQL', 'PHP', 'Bash', 'PowerShell', 'HTML & CSS'] },
-  { title: 'Web apps & APIs', items: ['Next.js', 'React', 'Node.js', 'PostgreSQL', 'REST APIs', 'Webhooks', 'OpenAPI'] },
+  { title: 'Languages', items: ['TypeScript', 'JavaScript', 'SQL', 'PHP', 'HTML & CSS'] },
+  { title: 'Frameworks & APIs', items: ['Next.js', 'React', 'Node.js', 'REST APIs', 'Webhooks', 'OpenAPI'] },
+  { title: 'Database & reports', items: ['PostgreSQL', 'Metabase'] },
   {
     title: 'DevOps & hosting',
-    items: ['Docker & Docker Compose', 'GitHub Actions (CI/CD)', 'Linux servers', 'NGINX', 'Cloudflare', 'DigitalOcean'],
+    items: ['Docker & Docker Compose', 'GitHub Actions (CI/CD)', 'Linux servers', 'Bash scripts', 'PowerShell scripts', 'NGINX', 'Cloudflare', 'DigitalOcean'],
   },
   {
     title: 'Testing & monitoring',
-    items: ['Vitest', 'Jest', 'Cypress', 'OpenTelemetry', 'Prometheus', 'Grafana', 'Jaeger', 'Metabase'],
+    items: ['Vitest', 'Jest', 'Cypress', 'OpenTelemetry', 'Prometheus', 'Grafana', 'Jaeger'],
   },
   {
     title: 'Security',

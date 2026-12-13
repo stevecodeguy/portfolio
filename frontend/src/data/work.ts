@@ -1,4 +1,4 @@
-// Work experience for the home page, and the "Before AI" list on the AI
+// The biggest results from work for the home page, and the "Before AI" list on the AI
 // review page. Everything here must match the résumé or the GitHub history.
 // Don't name clients.
 
@@ -6,29 +6,6 @@ export const numbers: { value: string; label: string }[] = [
   { value: '588', label: 'merged pull requests' },
   { value: '30+', label: 'contests and coupon promotions launched' },
   { value: '6.5M', label: 'people reached by SMS and push campaigns' },
-];
-
-export const jobs: { title: string; company: string; years: string; points: string[] }[] = [
-  {
-    title: 'Full-Stack Web Developer',
-    company: 'Six12 Creative',
-    years: '2021 – present',
-    points: [
-      'Builds and maintains Next.js and PostgreSQL apps for major food and drink brands',
-      'Set up company monitoring with OpenTelemetry, Prometheus and Grafana',
-      'Moved services to automated tests and works on the CI/CD pipeline',
-      'Builds dashboards for business staff and trains them to use them',
-    ],
-  },
-  {
-    title: 'Programmer Analyst',
-    company: 'Concentrix',
-    years: '2002 – 2018',
-    points: [
-      'Built a reporting system that tracked performance for 700 contact centre agents',
-      'Built evaluation forms used at every North American site',
-    ],
-  },
 ];
 
 // Work finished before the first commit made with Claude Code at work

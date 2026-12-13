@@ -12,7 +12,13 @@ trap 'rm -rf "$work"' EXIT
 
 mkdir "$work/bin" "$work/site"
 cp "$here/deploy.sh" "$here/docker-compose.yml" "$work/site/"
-printf '#!/bin/sh\necho "$*" >> "%s/docker-calls"\n' "$work" > "$work/bin/docker"
+# The pretend docker writes down each call. Asked for the list of images, it
+# prints the file images.txt (date, a tab, then the version).
+cat > "$work/bin/docker" <<EOF
+#!/bin/sh
+echo "\$*" >> "$work/docker-calls"
+if [ "\$1 \$2" = "image ls" ] && [ -f "$work/images.txt" ]; then cat "$work/images.txt"; fi
+EOF
 chmod +x "$work/bin/docker" "$work/site/deploy.sh"
 PATH="$work/bin:$PATH"
 
@@ -56,5 +62,25 @@ for bad in "" "bash" "$good; id" "latest" "${good}0" "../../etc"; do
   run refused "$bad" /dev/null
 done
 echo "ok: anything that isn't a version is refused"
+
+# Old versions: 8 are on the server. The one being deployed is an old one (a
+# rollback). The 5 newest stay, the deployed one stays, the other 2 go.
+old=1111111111111111111111111111111111111111
+: > "$work/images.txt"
+for n in 1 2 3 4 5 6 7; do
+  printf '2026-12-0%s 10:00:00 +0000 UTC\tv%s\n' "$n" "$n" >> "$work/images.txt"
+done
+printf '2026-11-01 10:00:00 +0000 UTC\t%s\n' "$old" >> "$work/images.txt"
+run ok "$old" /dev/null
+for repo in portfolio portfolio-server; do
+  for v in v1 v2; do
+    grep -q "^image rm ghcr.io/stevecodeguy/$repo:$v\$" "$work/docker-calls" || fail "$repo:$v should be deleted"
+  done
+  for v in v3 v4 v5 v6 v7 "$old"; do
+    if grep -q "^image rm ghcr.io/stevecodeguy/$repo:$v\$" "$work/docker-calls"; then fail "$repo:$v should be kept"; fi
+  done
+done
+rm "$work/images.txt"
+echo "ok: keeps the 5 newest versions and the one deployed, deletes the rest"
 
 echo "all deploy script tests passed"

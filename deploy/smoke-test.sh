@@ -87,6 +87,7 @@ echo "ok: security headers"
 resume="$(curl -fsS -D - -o /dev/null "$BASE/resume.pdf" | tr -d '\r')"
 echo "$resume" | grep -qi '^Content-Type: application/pdf' || fail "resume.pdf is missing"
 echo "$resume" | grep -qi '^X-Frame-Options: SAMEORIGIN' || fail "the résumé page can't show resume.pdf"
+echo "$resume" | grep -qF 'filename="Steve Gilkes - Software Developer Resume.pdf"' || fail "resume.pdf would be saved under the wrong name"
 [ "$(echo "$resume" | grep -ci '^Content-Security-Policy:')" = 1 ] || fail "resume.pdf needs exactly one security policy"
 echo "ok: résumé"
 

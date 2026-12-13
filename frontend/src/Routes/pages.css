@@ -169,6 +169,73 @@
   color: #5a4114;
 }
 
+/* ---- Work experience (home page) ---- */
+
+.work-numbers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 20px 32px;
+  margin: 0 0 2.4rem;
+}
+
+/* The number is shown above its label. */
+.work-numbers div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  padding-left: 16px;
+  border-left: 3px solid var(--gold);
+}
+
+.work-numbers dt {
+  color: var(--muted);
+}
+
+.work-numbers dd {
+  margin: 0;
+  font-family: var(--font-head);
+  font-size: 2.2rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.jobs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  gap: 32px 48px;
+}
+
+.job h3 {
+  margin-bottom: 0.2em;
+}
+
+.job-where {
+  color: var(--muted);
+}
+
+/* ---- "Before AI" on the AI review page: a year, then what was done ---- */
+
+.before-ai {
+  margin: 1.6rem 0 0;
+}
+
+.before-ai div {
+  display: grid;
+  grid-template-columns: 4rem minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+
+.before-ai dt {
+  font-family: var(--font-mono);
+  color: var(--gold-ink);
+}
+
+.before-ai dd {
+  margin: 0;
+}
+
 /* ---- Skills ---- */
 
 .skill-grid {
@@ -185,17 +252,7 @@
 }
 
 .skill-box h3 {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
   margin-bottom: 1rem;
-}
-
-.skill-box h3 span {
-  font-family: var(--font-mono);
-  font-size: 0.85rem;
-  font-weight: 400;
-  color: var(--gold-ink);
 }
 
 .skill-box .tag-list li {
@@ -312,6 +369,7 @@
 }
 
 .demo-card {
+  background: var(--paper);
   display: flex;
   flex-direction: column;
   border: 1px solid var(--line);

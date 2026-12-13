@@ -1,4 +1,5 @@
 import { bugs, steps } from '../../data/aiReview';
+import { beforeAi } from '../../data/work';
 import NextStep from '../../Components/NextStep/NextStep';
 import PageHeader from '../../Components/PageHeader/PageHeader';
 
@@ -38,6 +39,21 @@ export default function AiReview() {
           <div className='btn-row'>
             <a href='https://github.com/stevecodeguy/portfolio/pulls?q=is%3Apr+is%3Amerged+author%3Astevecodeguy' className='btn btn--ghost'>See the pull requests</a>
           </div>
+        </div>
+      </section>
+
+      <section className='section section--soft'>
+        <div className='container'>
+          <h2>Before AI</h2>
+          <p>{beforeAi.summary}</p>
+          <dl className='before-ai'>
+            {beforeAi.examples.map((e) => (
+              <div key={e.year}>
+                <dt>{e.year}</dt>
+                <dd>{e.text}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
       </section>
 

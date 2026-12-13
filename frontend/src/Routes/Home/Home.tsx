@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 
 import { site } from '../../data/projects';
 import { contact } from '../../data/contact';
+import { jobs, numbers } from '../../data/work';
 import Capabilities from '../../Components/Capabilities/Capabilities';
 
 // The steps every change to this site goes through, shown in the
@@ -89,6 +90,35 @@ export default function Home() {
 
       <section className='section'>
         <div className='container'>
+          <span className='label'>experience</span>
+          <h2>Work experience</h2>
+          <dl className='work-numbers'>
+            {numbers.map((n) => (
+              <div key={n.label}>
+                <dt>{n.label}</dt>
+                <dd>{n.value}</dd>
+              </div>
+            ))}
+          </dl>
+          <div className='jobs'>
+            {jobs.map((j) => (
+              <div key={j.company} className='job'>
+                <h3>{j.title}</h3>
+                <p className='job-where'>{j.company}, {j.years}</p>
+                <ul className='check-list'>
+                  {j.points.map((point) => <li key={point}>{point}</li>)}
+                </ul>
+              </div>
+            ))}
+          </div>
+          <div className='btn-row'>
+            <Link to='/resume' className='text-link'>See the full résumé</Link>
+          </div>
+        </div>
+      </section>
+
+      <section className='section section--soft'>
+        <div className='container'>
           <span className='label'>demos</span>
           <h2>Try the demos</h2>
           <div className='demo-cards'>
@@ -104,7 +134,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className='section section--soft'>
+      <section className='section'>
         <div className='container'>
           <span className='label'>skills</span>
           <h2>Main skills</h2>

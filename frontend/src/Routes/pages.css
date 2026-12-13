@@ -856,34 +856,6 @@
   }
 }
 
-/* ---- AI review page ---- */
-
-.bugs {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr));
-  gap: 20px;
-  margin-top: 1.6rem;
-}
-
-.bug {
-  display: flex;
-  flex-direction: column;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 24px;
-}
-
-.bug p {
-  margin-bottom: 0.6rem;
-}
-
-.bug .bug-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 18px;
-  margin: auto 0 0;
-}
-
 /* ---- Résumé page ---- */
 
 /* Tall enough to read a full page without scrolling twice. */

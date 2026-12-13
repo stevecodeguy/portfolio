@@ -113,14 +113,11 @@ test('old links to the website checker keep the website', () => {
   });
 });
 
-test('the AI review page shows real bugs, each with a link to the proof', () => {
+test('the AI review page shows the process and the work from before AI', () => {
   const screen = visit('/ai-review');
   expect(pageHeading(screen)).toHaveTextContent('Checking AI code');
-  const bugs = screen.container.querySelectorAll('.bug');
-  expect(bugs.length).toBeGreaterThanOrEqual(5);
-  bugs.forEach((b) => {
-    expect(b.querySelector('a[href^="https://github.com/stevecodeguy/portfolio/"]')).not.toBeNull();
-  });
+  expect(screen.getByRole('heading', { name: 'The process' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Before AI' })).toBeInTheDocument();
 });
 
 test('a link to a lower section lands there', () => {

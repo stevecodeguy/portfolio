@@ -71,8 +71,8 @@ export const games: { slug: string; name: string; summary: string; links: Link[]
   },
 ];
 
-// More browser demos live on GitHub; linked under the Games list.
+// A page with more playable games; linked under the Games list.
 export const moreDemos: Link = {
-  label: 'More HTML demos on GitHub',
-  url: 'https://github.com/stevecodeguy/html-games-arcade',
+  label: 'Play more HTML games',
+  url: 'https://stevecodeguy.github.io/html-games-arcade/',
 };

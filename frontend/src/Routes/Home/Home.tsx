@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 
 import { site } from '../../data/projects';
 import { contact } from '../../data/contact';
-import { jobs, numbers } from '../../data/work';
+import { numbers } from '../../data/work';
 import Capabilities from '../../Components/Capabilities/Capabilities';
 
 // The steps every change to this site goes through, shown in the
@@ -100,17 +100,6 @@ export default function Home() {
               </div>
             ))}
           </dl>
-          <div className='jobs'>
-            {jobs.map((j) => (
-              <div key={j.company} className='job'>
-                <h3>{j.title}</h3>
-                <p className='job-where'>{j.company}, {j.years}</p>
-                <ul className='check-list'>
-                  {j.points.map((point) => <li key={point}>{point}</li>)}
-                </ul>
-              </div>
-            ))}
-          </div>
           <div className='btn-row'>
             <Link to='/resume' className='text-link'>See the full résumé</Link>
           </div>

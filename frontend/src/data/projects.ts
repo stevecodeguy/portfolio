@@ -42,7 +42,7 @@ export const site: Site = {
         'Email comes in through a public web address, so anyone could try to send fake mail to it. Each real email carries a secret code that only the server and the email provider know. Anything without it is thrown away. Attachment names are cleaned so files can’t be saved outside their folder. The server program has no admin rights, and GitHub can only use its login to deploy the site.',
     },
   ],
-  tags: ['Go', 'PostgreSQL', 'Docker', 'GitHub Actions', 'Linux', 'Caddy', 'React', 'TypeScript'],
+  tags: ['Go', 'PostgreSQL', 'Docker', 'GitHub Actions', 'Ubuntu Linux', 'Caddy', 'React', 'TypeScript'],
   links: [
     { label: 'Code', url: repo },
     { label: 'Pipeline', url: `${repo}/blob/master/.github/workflows/deploy.yml` },

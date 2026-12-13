@@ -8,7 +8,7 @@ type Group = { title: string; items: string[] };
 // only been used in personal projects or tried out.
 const atWork: Group[] = [
   { title: 'Languages', items: ['TypeScript', 'JavaScript', 'SQL', 'PHP', 'Bash', 'PowerShell', 'HTML & CSS'] },
-  { title: 'Web apps', items: ['Next.js', 'React', 'Node.js', 'REST APIs', 'PostgreSQL'] },
+  { title: 'Web apps & APIs', items: ['Next.js', 'React', 'Node.js', 'PostgreSQL', 'REST APIs', 'Webhooks', 'OpenAPI'] },
   {
     title: 'DevOps & hosting',
     items: ['Docker & Docker Compose', 'GitHub Actions (CI/CD)', 'Linux servers', 'NGINX', 'Cloudflare', 'DigitalOcean'],

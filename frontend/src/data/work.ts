@@ -17,7 +17,7 @@ export const beforeAi = {
     { year: '2021', text: 'Closed a hole that let players send made-up scores to a contest game.' },
     { year: '2022', text: 'Cut a Docker image from about 1.3 GB to 170 MB by changing how Next.js was built.' },
     { year: '2023', text: 'Built phone number sign-in for a coupon app, front end and back end.' },
-    { year: '2024', text: 'Added unit tests to a contest app with Vitest.' },
+    { year: '2024', text: 'Built API endpoints that let a partner system create coupon links.' },
     { year: '2025', text: 'Added monitoring with OpenTelemetry and Grafana, to see how live apps are running.' },
   ],
 };

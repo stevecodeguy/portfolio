@@ -56,6 +56,17 @@ docker compose pull
 # Everything is ready: keep the new version, then restart.
 echo "IMAGE_TAG=$tag" > .env
 docker compose up -d --remove-orphans # --remove-orphans: stop services no longer listed
-docker image prune -f # delete old images so the disk doesn't fill up
+
+# Keep the 5 newest versions of each site image, so a recent one can be
+# rolled back to without downloading it again. Older ones are deleted so the
+# disk doesn't fill up. The version just deployed is never deleted, even when
+# it is an old one (a rollback). Older versions can still be downloaded.
+for repo in ghcr.io/stevecodeguy/portfolio ghcr.io/stevecodeguy/portfolio-server; do
+  docker image ls "$repo" --format '{{.CreatedAt}}	{{.Tag}}' | sort -r | tail -n +6 | cut -f2 |
+    while read -r old; do
+      [ "$old" = "$tag" ] || docker image rm "$repo:$old" >/dev/null || true
+    done
+done
+docker image prune -f # also delete unnamed leftover images
 
 echo "deployed $tag"

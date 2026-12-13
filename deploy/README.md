@@ -181,3 +181,5 @@ Run an older version by passing its commit hash on the server:
 ```
 SSH_ORIGINAL_COMMAND=<old-commit-hash> ~/site/deploy.sh
 ```
+
+The server keeps the 5 newest versions, so going back to one of those is quick. An older version is downloaded again from GitHub's image store first, which takes a little longer. Each deploy deletes the versions older than the newest 5, but never the one it just put live.

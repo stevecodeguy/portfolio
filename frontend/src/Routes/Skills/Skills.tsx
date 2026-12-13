@@ -20,7 +20,7 @@ const atWork: Group[] = [
   },
   {
     title: 'Security',
-    items: ['SMS one-time login codes', 'NextAuth', 'API keys', 'Security patching (CVEs)', 'Deploy script audits'],
+    items: ['SMS one-time login codes', 'NextAuth', 'JWT sessions', 'API keys', 'Security patching (CVEs)', 'Deploy script audits'],
   },
   {
     title: 'Ways of working',
@@ -31,9 +31,9 @@ const atWork: Group[] = [
 const tried: Group[] = [
   {
     title: 'This site',
-    items: ['Go', 'Caddy', 'OAuth 2.0 with PKCE', 'JWT sessions', 'Signed webhooks (HMAC)', 'DNS & email setup'],
+    items: ['Go', 'Caddy', 'OAuth 2.0 with PKCE', 'Signed webhooks (HMAC)', 'DNS & email setup'],
   },
-  { title: 'Games and apps', items: ['Odin', 'Flutter & Dart', 'Serverpod', 'HTML Canvas', 'React Native'] },
+  { title: 'Games and apps', items: ['Odin', 'Flutter & Dart', 'HTML Canvas', 'React Native'] },
   { title: 'Also tried', items: ['Python', 'C / C++', 'MongoDB', 'MySQL', 'Express', 'WordPress'] },
 ];
 

@@ -12,7 +12,7 @@
 #     what containers may do, up to reading the whole server's disk, so
 #     a stolen deploy key must not be able to change it.
 #
-#   ssh steve@143.198.35.19 0e9184a5c0...  < deploy/docker-compose.yml
+#   ssh steve@143.110.225.137 0e9184a5c0...  < deploy/docker-compose.yml
 #
 # To roll back by hand on the server, pass an older commit hash. Run from a
 # terminal, nothing is sent as input, so the current compose file is kept:

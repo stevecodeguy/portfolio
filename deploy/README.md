@@ -108,7 +108,7 @@ docker compose up -d
 ### On GitHub
 
 - Secret `DEPLOY_SSH_KEY`: the deploy key's private half.
-- Variable `DEPLOY_KNOWN_HOSTS`: the server's public host key line, from `ssh-keygen -F 143.198.35.19`.
+- Variable `DEPLOY_KNOWN_HOSTS`: the server's public host key line, from `ssh-keygen -F 143.110.225.137`.
 - After an image is published for the first time: make its package public (Package settings → Change visibility), so the server can download it without logging in. This applies to both `portfolio` and `portfolio-server`.
 
 ### On Forward Email

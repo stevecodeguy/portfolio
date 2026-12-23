@@ -19,7 +19,7 @@ concurrency:
 env:
   WEB_IMAGE: ghcr.io/stevecodeguy/portfolio
   SERVER_IMAGE: ghcr.io/stevecodeguy/portfolio-server
-  SERVER: steve@143.198.35.19
+  SERVER: steve@143.110.225.137
 
 jobs:
   build:

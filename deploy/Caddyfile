@@ -5,6 +5,15 @@
 # tested on a laptop or in CI without asking for certificates:
 #   SITE_ADDRESS=:8080 WWW_ADDRESS=:8081 BACKEND=localhost:9000
 
+# levelsyouup.com runs on the same server, as its own Docker project. Every gym
+# there has its own address, so its certificates are only requested when someone
+# first opens one. It says which addresses exist, so made-up ones get none.
+{
+	on_demand_tls {
+		ask http://levels-you-up/may-have-certificate
+	}
+}
+
 # Send www.stevecodeguy.com/anything to stevecodeguy.com/anything,
 # so the site has one main address.
 {$WWW_ADDRESS:www.stevecodeguy.com} {
@@ -86,4 +95,13 @@
 		try_files {path} /index.html
 		file_server
 	}
+}
+
+# Pass everything for levelsyouup.com on to it. When it is stopped, only its own
+# addresses stop working.
+levelsyouup.com, *.levelsyouup.com {
+	tls {
+		on_demand
+	}
+	reverse_proxy levels-you-up
 }
